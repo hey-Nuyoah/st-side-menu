@@ -1,0 +1,557 @@
+/* ===== Side Menu (glass sidebar) ===== */
+/* Change these to change the look */
+body.sm-enabled {
+    --sm-gap: 12px;                 /* space from screen edge */
+    --sm-small: 64px;               /* width when collapsed */
+    --sm-big: 236px;                /* width when expanded */
+    --sm-w: var(--sm-small);
+    --sm-radius: 32px;              /* round corners */
+    --sm-speed: 0.35s;              /* animation speed */
+    --sm-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --sm-accent: #ff5a36;           /* logo / dot color */
+    --sm-glass: rgba(18, 16, 14, 0.38);   /* glass tint: darker = easier to read */
+    --sm-line: rgba(255, 255, 255, 0.18);
+    --sm-text: rgba(255, 255, 255, 0.92);
+    --topBarBlockSize: 0px;         /* no top bar anymore */
+    /* keep away from the iPhone notch / home bar (safe area) */
+    --sm-top: max(var(--sm-gap), env(safe-area-inset-top));
+    --sm-left: max(var(--sm-gap), env(safe-area-inset-left));
+    --sm-bottom: max(var(--sm-gap), env(safe-area-inset-bottom));
+    --sm-rail-top: var(--sm-top);   /* where the rail starts */
+}
+body.sm-enabled.sm-expanded {
+    --sm-w: var(--sm-big);
+}
+
+/* Old top bar: hidden */
+body.sm-enabled #top-bar {
+    display: none;
+}
+
+/* --- Glass background (separate layer) --- */
+#sm-glass {
+    position: fixed;
+    top: var(--sm-rail-top);
+    left: var(--sm-left);
+    width: var(--sm-w);
+    /* exact height: on small screens "top + bottom" alone is not enough */
+    height: calc(100vh - var(--sm-rail-top) - var(--sm-bottom));
+    height: calc(100dvh - var(--sm-rail-top) - var(--sm-bottom));
+    border-radius: var(--sm-radius);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 35%, rgba(255, 255, 255, 0.06));
+    background-color: var(--sm-glass);
+    backdrop-filter: blur(28px) saturate(170%) brightness(0.9);
+    -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(0.9);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+        inset 0 0 20px rgba(255, 255, 255, 0.06),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35),
+        0 10px 40px rgba(0, 0, 0, 0.45);
+    z-index: 5000;
+    transition: width var(--sm-speed) var(--sm-ease), left var(--sm-speed) var(--sm-ease);
+    pointer-events: none;
+}
+/* Shiny edge: bright at top-left and bottom-right, clear in the middle */
+#sm-glass::before,
+#sm-pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(150deg,
+        rgba(255, 255, 255, 0.75) 0%,
+        rgba(255, 255, 255, 0.15) 18%,
+        rgba(255, 255, 255, 0) 45%,
+        rgba(255, 255, 255, 0) 65%,
+        rgba(255, 255, 255, 0.25) 85%,
+        rgba(255, 255, 255, 0.55) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+}
+/* Soft light on the top part of the glass */
+#sm-glass::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 160px;
+    border-radius: var(--sm-radius) var(--sm-radius) 0 0;
+    background: radial-gradient(90% 100% at 30% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+}
+
+/* --- The menu itself (no blur here!) --- */
+body.sm-enabled #top-settings-holder {
+    position: fixed;
+    top: var(--sm-rail-top);
+    left: var(--sm-left);
+    width: var(--sm-w);
+    /* exact height: on small screens "top + bottom" alone is not enough */
+    height: calc(100vh - var(--sm-rail-top) - var(--sm-bottom));
+    height: calc(100dvh - var(--sm-rail-top) - var(--sm-bottom));
+    margin: 0;
+    padding: 10px 8px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 2px;
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: none;
+    z-index: 5002;
+    transition: width var(--sm-speed) var(--sm-ease), left var(--sm-speed) var(--sm-ease), visibility var(--sm-speed);
+}
+
+/* Header: logo + name + expand button */
+.sm-header {
+    order: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding-left: 4px;
+    margin-bottom: 8px;
+    flex: 0 0 auto;
+}
+.sm-logo {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 17px;
+    background: radial-gradient(circle at 30% 25%, #ff8a5c, var(--sm-accent) 60%, #c7321a);
+    box-shadow: 0 4px 14px rgba(255, 90, 54, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.sm-brand {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    color: var(--sm-text);
+}
+.sm-brand small {
+    opacity: 0.55;
+    font-size: 0.75em;
+}
+#sm-expand {
+    position: fixed;
+    /* on the right edge of the rail, next to the logo */
+    top: calc(var(--sm-rail-top) + 23px);
+    left: calc(var(--sm-left) + var(--sm-w) - 11px);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    cursor: pointer;
+    color: #222;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform var(--sm-speed) var(--sm-ease), left var(--sm-speed) var(--sm-ease), opacity 0.2s;
+    z-index: 5003;
+}
+body.sm-expanded #sm-expand {
+    left: calc(var(--sm-left) + var(--sm-w) - 34px);
+    transform: rotate(180deg);
+}
+
+/* Group titles (AI / Chat / App) */
+.sm-group {
+    height: 22px;
+    margin: 10px 0 2px;
+    padding-left: 14px;
+    font-size: 0.68em;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+    position: relative;
+    flex: 0 0 auto;
+}
+/* collapsed: title becomes a small line */
+body:not(.sm-expanded) .sm-group {
+    color: transparent;
+    height: 10px;
+    margin: 6px 0;
+}
+body:not(.sm-expanded) .sm-group::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    margin-left: -9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Each item row */
+body.sm-enabled #top-settings-holder > .drawer {
+    width: 100%;
+    height: auto;
+    flex: 0 0 auto;
+    display: block;
+}
+body.sm-enabled .sm-row {
+    display: flex !important;
+    align-items: center;
+    gap: 14px;
+    height: 42px;
+    padding: 0 0 0 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    position: relative;
+    color: var(--sm-text);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+body.sm-enabled .sm-row .drawer-icon {
+    font-size: 18px;
+    width: 22px;
+    padding: 0;
+    text-align: center;
+    flex: 0 0 22px;
+    transform: scale(var(--sm-mag, 1));
+    transform-origin: center;
+    transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s;
+    will-change: transform;
+}
+body.sm-enabled .sm-row .drawer-icon.closedIcon {
+    opacity: 0.75;
+}
+@media (hover: hover) {
+    body.sm-enabled .sm-row:hover .drawer-icon {
+        opacity: 1;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+    }
+    body.sm-enabled .sm-row:hover::before {
+        opacity: 1;
+    }
+    #sm-expand:hover {
+        background: #fff;
+    }
+}
+/* Small "press" when clicked */
+body.sm-enabled .sm-row:active .drawer-icon {
+    transform: scale(calc(var(--sm-mag, 1) * 0.88));
+    transition-duration: 0.08s;
+}
+/* Menu too tall for the screen: let the finger scroll it */
+#top-settings-holder.sm-scroll .sm-row {
+    touch-action: pan-y;
+}
+/* Faint hover light on the row (the capsule is only for the selected item) */
+body.sm-enabled .sm-row::before {
+    content: "";
+    position: absolute;
+    inset: 2px 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+}
+
+.sm-label {
+    font-size: 0.92em;
+}
+
+/* Text fades in when expanded */
+.sm-text {
+    opacity: 0;
+    transform: translateX(-6px);
+    transition: opacity 0.2s, transform var(--sm-speed) var(--sm-ease);
+    pointer-events: none;
+}
+body.sm-expanded .sm-text {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.08s;
+}
+
+/* Red dot on API when not connected */
+#sys-settings-button .sm-row:has(.fa-plug-circle-exclamation)::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sm-accent);
+    box-shadow: 0 0 6px var(--sm-accent);
+    left: 32px;
+    top: 9px;
+}
+body.sm-expanded #sys-settings-button .sm-row:has(.fa-plug-circle-exclamation)::after {
+    left: auto;
+    right: 14px;
+    top: 50%;
+    margin-top: -3px;
+}
+
+/* --- Liquid glass capsule (selected item) ---
+   Position and size are set by JS every frame (spring animation). */
+#sm-pill {
+    --sm-stretch: 0;                /* 0 = normal, 1 = fully stretched (from JS) */
+    position: fixed;
+    border-radius: 999px;
+    background:
+        radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 60%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.6),
+        inset 0 -2px 6px rgba(255, 255, 255, 0.08),
+        inset 0 0 12px rgba(255, 255, 255, 0.10),
+        0 6px 18px rgba(0, 0, 0, calc(0.28 - var(--sm-stretch) * 0.1));
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.15);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.15);
+    z-index: 5001;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    will-change: top, height, left, width;
+}
+#sm-pill.sm-show {
+    opacity: 1;
+}
+/* panel of the selected item is closed: capsule gets quieter */
+#sm-pill.sm-show.sm-idle {
+    opacity: 0.55;
+}
+/* first appearance: a little "drop" pop */
+#sm-pill.sm-pop {
+    animation: sm-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes sm-pop {
+    from { transform: scale(0.6, 0.4); opacity: 0; }
+    to   { transform: scale(1, 1); opacity: 1; }
+}
+
+/* --- Tooltip (collapsed only) --- */
+#sm-tip {
+    position: fixed;
+    transform: translate(-4px, -50%);
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-size: 0.8em;
+    white-space: nowrap;
+    color: #222;
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    z-index: 5010;
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: left center;
+    transition: opacity 0.12s;
+}
+#sm-tip.sm-show {
+    opacity: 1;
+    transform: translate(0, -50%);
+    animation: sm-tip-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes sm-tip-pop {
+    from { transform: translate(-8px, -50%) scale(0.7); opacity: 0; }
+    to   { transform: translate(0, -50%) scale(1); opacity: 1; }
+}
+
+/* --- Panels opened from the menu --- */
+body.sm-enabled #top-settings-holder .drawer-content {
+    position: fixed;
+}
+body.sm-enabled #top-settings-holder .drawer-content:not(.fillLeft):not(.fillRight) {
+    top: var(--sm-gap);
+    max-height: calc(100dvh - var(--sm-gap) * 2 - var(--bottomFormBlockSize));
+}
+/* pinned left panel: start after the rail */
+body.sm-enabled .drawer-content.fillLeft {
+    left: calc(var(--sm-w) + var(--sm-gap) * 2);
+    transition: left var(--sm-speed) var(--sm-ease);
+}
+
+/* Chat area */
+body.sm-enabled #sheld {
+    top: var(--sm-top);
+    height: calc(100dvh - var(--sm-top) - 1px);
+    max-height: calc(100dvh - var(--sm-top) - 1px);
+}
+
+/* Phone-only parts are hidden on a computer */
+#sm-fab,
+#sm-shade {
+    display: none;
+}
+
+/* ================= PHONE (iPhone) ================= */
+/* The rail is hidden. A glass button at the top-left opens it. */
+body.sm-phone {
+    --sm-fab: 44px;                                         /* button size (Apple's smallest finger size) */
+    --sm-bar: calc(var(--sm-top) + var(--sm-fab) + 8px);    /* space kept at the top for the button */
+    --sm-rail-top: var(--sm-bar);
+}
+
+body.sm-phone #sm-fab {
+    display: flex;
+    position: fixed;
+    top: var(--sm-top);
+    left: var(--sm-left);
+    width: var(--sm-fab);
+    height: var(--sm-fab);
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #fff;
+    cursor: pointer;
+    z-index: 5004;
+    background:
+        radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 60%),
+        rgba(18, 16, 14, 0.38);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 6px 18px rgba(0, 0, 0, 0.35);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+body.sm-phone #sm-fab:active {
+    transform: scale(0.9);
+}
+body.sm-phone.sm-rail-open #sm-fab {
+    transform: rotate(90deg);
+}
+
+/* Rail closed: slide it out to the left */
+body.sm-phone #sm-glass,
+body.sm-phone #top-settings-holder {
+    left: calc(-1 * (var(--sm-w) + 40px));
+}
+body.sm-phone #top-settings-holder {
+    visibility: hidden;
+}
+body.sm-phone #sm-expand,
+body.sm-phone #sm-pill {
+    opacity: 0 !important;
+    pointer-events: none;
+}
+/* the open panels inside the menu must stay visible */
+body.sm-phone #top-settings-holder .drawer-content {
+    visibility: visible;
+}
+
+/* Rail open */
+body.sm-phone.sm-rail-open #sm-glass,
+body.sm-phone.sm-rail-open #top-settings-holder {
+    left: var(--sm-left);
+}
+body.sm-phone.sm-rail-open #top-settings-holder {
+    visibility: visible;
+}
+body.sm-phone.sm-rail-open #sm-expand {
+    opacity: 1 !important;
+    pointer-events: auto;
+}
+body.sm-phone.sm-rail-open #sm-pill.sm-show {
+    opacity: 1 !important;
+}
+body.sm-phone.sm-rail-open #sm-pill.sm-show.sm-idle {
+    opacity: 0.55 !important;
+}
+/* the button is the logo on a phone, so no header in the rail */
+body.sm-phone .sm-header {
+    display: none;
+}
+body.sm-phone #sm-expand {
+    top: calc(var(--sm-rail-top) + 14px);
+}
+/* bigger rows: easier for a finger */
+body.sm-phone .sm-row {
+    height: 48px;
+}
+
+/* Dark background when the rail is open; tap it to close */
+body.sm-phone #sm-shade {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;   /* exact size: "inset: 0" alone is not enough here */
+    z-index: 4999;
+    background: rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--sm-speed);
+}
+body.sm-phone.sm-rail-open #sm-shade {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Chat: starts under the button */
+body.sm-enabled.sm-phone #sheld {
+    top: var(--sm-bar) !important;
+    height: calc(100dvh - var(--sm-bar)) !important;
+    max-height: calc(100dvh - var(--sm-bar)) !important;
+    margin-top: 0 !important;
+}
+
+/* Panels: full width under the button (SillyTavern uses !important here, so we must too) */
+body.sm-enabled.sm-phone #top-settings-holder .drawer-content {
+    top: var(--sm-bar) !important;
+    margin-top: 0 !important;
+    left: max(4px, env(safe-area-inset-left)) !important;
+    right: max(4px, env(safe-area-inset-right)) !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    max-height: calc(100dvh - var(--sm-bar) - var(--sm-bottom)) !important;
+}
+body.sm-enabled.sm-phone #top-settings-holder .drawer-content.openDrawer {
+    height: calc(100dvh - var(--sm-bar) - var(--sm-bottom)) !important;
+}
+
+/* SillyTavern "No Blur Effect" turns off ALL blur.
+   Keep blur on these 3 small glass parts, so the glass still looks like glass. */
+body.no-blur #sm-glass {
+    backdrop-filter: blur(28px) saturate(170%) brightness(0.9) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(0.9) !important;
+}
+body.no-blur #sm-pill {
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.15) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.15) !important;
+}
+body.no-blur #sm-fab {
+    backdrop-filter: blur(20px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+}
+body.no-blur #sm-tip {
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+}
+
+/* People who turn on "reduce motion" in their system get no zoom or bounce */
+@media (prefers-reduced-motion: reduce) {
+    body.sm-enabled .sm-row .drawer-icon { transform: none !important; }
+    #sm-tip.sm-show, #sm-pill.sm-pop { animation: none; }
+}

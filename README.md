@@ -9,6 +9,10 @@ A SillyTavern extension that turns the top menu bar into a **liquid glass side m
 - **Liquid capsule:** the selected item sits in a glossy glass capsule. When you pick another item,
   the capsule stretches over both items, then springs back around the new one.
 
+| Magnify | Liquid capsule | iPhone |
+|---|---|---|
+| ![Magnify](images/magnify.png) | ![Liquid capsule](images/capsule.png) | ![iPhone](images/iphone.png) |
+
 ## Install
 
 1. In SillyTavern, open **Extensions** (the cubes icon).
