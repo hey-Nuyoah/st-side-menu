@@ -1,0 +1,368 @@
+// Side Menu (liquid glass sidebar)
+// - Computer: a glass rail on the left. Click ">" to expand and show labels.
+// - Phone (iPhone): a glass button at the top-left. Tap it and the rail slides in.
+// - Magnify: icons near the pointer zoom in (like the macOS Dock) + a small label pops up.
+//   On a phone: hold a finger on the icons and slide up/down, let go to open.
+// - Liquid capsule: the selected item sits in a glass capsule. When you pick another item,
+//   the capsule stretches to cover both, then springs back around the new one.
+(function () {
+    const body = document.body;
+    const holder = document.getElementById('top-settings-holder');
+    if (!holder) return;
+
+    // ===== Settings you can change =====
+    const ITEMS = {
+        'ai-config-button':           { label: 'AI Settings',  group: 'ai',   order: 11 },
+        'sys-settings-button':        { label: 'API',          group: 'ai',   order: 12 },
+        'advanced-formatting-button': { label: 'Formatting',   group: 'ai',   order: 13 },
+        'WI-SP-button':               { label: 'World Info',   group: 'ai',   order: 14 },
+        'rightNavHolder':             { label: 'Characters',   group: 'chat', order: 21 },
+        'persona-management-button':  { label: 'Persona',      group: 'chat', order: 22 },
+        'user-settings-button':       { label: 'Settings',     group: 'app',  order: 31 },
+        'backgrounds-button':         { label: 'Background',   group: 'app',  order: 32 },
+        'extensions-settings-button': { label: 'Extensions',   group: 'app',  order: 33 },
+    };
+    const GROUPS = { ai: { title: 'AI', order: 10 }, chat: { title: 'Chat', order: 20 }, app: { title: 'App', order: 30 } };
+
+    const MAGNIFY = {
+        max: 1.45,    // biggest zoom, right under the pointer
+        reach: 80,    // how far (px) the zoom spreads to nearby icons
+    };
+    const SPRING = {
+        lead:  { stiffness: 700, damping: 40 },  // edge that moves first (fast)
+        trail: { stiffness: 300, damping: 20 },  // edge that follows (slower, bouncy)
+        delay: 200,                              // ms before the trailing edge starts = how long it wraps both
+        squeeze: 0.06,                           // capsule gets thinner when stretched
+        minHeight: 0.8,                          // bounce can squash the capsule to 80% height, not more
+    };
+    const PHONE_WIDTH = 1000;   // same as SillyTavern's own phone layout
+    // ====================================
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const phoneQuery = window.matchMedia(`(max-width: ${PHONE_WIDTH}px)`);
+
+    body.classList.add('sm-enabled');
+    if (localStorage.getItem('sm-expanded') === '1') body.classList.add('sm-expanded');
+
+    // Glass layers live outside the menu, so the panels inside the menu are not affected
+    const glass = el('div', 'sm-glass');
+    const pill = el('div', 'sm-pill');
+    const tip = el('div', 'sm-tip');
+    const shade = el('div', 'sm-shade');          // phone: dark background behind the open rail
+    const fab = el('div', 'sm-fab');              // phone: the round button at the top-left
+    fab.innerHTML = '<i class="fa-solid fa-bars"></i>';
+    fab.setAttribute('role', 'button');
+    fab.setAttribute('aria-label', 'Menu');
+    body.append(shade, glass, pill, tip, fab);
+
+    // Header: logo + title
+    const header = el('div', null, 'sm-header');
+    header.innerHTML = `
+        <div class="sm-logo"><i class="fa-solid fa-mug-hot"></i></div>
+        <div class="sm-brand sm-text"><b>SillyTavern</b><small>Side menu</small></div>`;
+    holder.prepend(header);
+
+    // Expand button: outside the menu, so it is not cut off at the edge
+    const expand = el('div', 'sm-expand');
+    expand.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+    expand.setAttribute('role', 'button');
+    expand.setAttribute('aria-label', 'Expand menu');
+    body.append(expand);
+    expand.addEventListener('click', toggleExpand);
+    expand.addEventListener('mouseenter', () =>
+        showTip(expand, body.classList.contains('sm-expanded') ? 'Collapse' : 'Expand', true));
+    expand.addEventListener('mouseleave', hideTip);
+
+    // Group titles
+    for (const [key, g] of Object.entries(GROUPS)) {
+        const t = el('div', null, 'sm-group');
+        t.textContent = g.title;
+        t.style.order = g.order;
+        t.dataset.group = key;
+        holder.append(t);
+    }
+
+    // Rows
+    const rows = [];
+    holder.querySelectorAll(':scope > .drawer').forEach((drawer) => {
+        const info = ITEMS[drawer.id];
+        const toggle = drawer.querySelector(':scope > .drawer-toggle');
+        if (!toggle) return;
+        drawer.style.order = info ? info.order : 40;
+        const label = el('span', null, 'sm-label sm-text');
+        label.textContent = info ? info.label : (toggle.querySelector('.drawer-icon')?.title || '');
+        toggle.append(label);
+        toggle.classList.add('sm-row');
+        toggle.dataset.smLabel = label.textContent;
+        rows.push(toggle);
+
+        toggle.addEventListener('mouseenter', () => { if (!isPhone()) showTip(toggle, label.textContent); });
+        toggle.addEventListener('click', () => {
+            select(toggle);
+            // SillyTavern opens/closes the panel after the click; check which state it is in
+            setTimeout(updateIdle, 60);
+            // phone: put the rail away so the panel can be seen
+            if (isPhone()) setTimeout(closeRail, 280);
+        });
+    });
+
+    // ---------- Phone mode ----------
+    function isPhone() { return body.classList.contains('sm-phone'); }
+    function setPhone() {
+        body.classList.toggle('sm-phone', phoneQuery.matches);
+        if (!phoneQuery.matches) body.classList.remove('sm-rail-open');
+        followLayout();
+    }
+    phoneQuery.addEventListener('change', setPhone);
+
+    function openRail() { body.classList.add('sm-rail-open'); followLayout(); }
+    function closeRail() {
+        body.classList.remove('sm-rail-open');
+        hideTip();
+        resetMagnify();
+        followLayout();
+    }
+    fab.addEventListener('click', () => (body.classList.contains('sm-rail-open') ? closeRail() : openRail()));
+    shade.addEventListener('click', closeRail);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isPhone()) closeRail(); });
+
+    // ---------- 1. Magnify ----------
+    function magnifyAt(y) {
+        if (reduceMotion) return;
+        for (const row of rows) {
+            const icon = row.querySelector('.drawer-icon');
+            const r = row.getBoundingClientRect();
+            const d = Math.abs(y - (r.top + r.height / 2));
+            // smooth bell curve: 1 at the pointer, 0 at "reach" px away
+            const k = d >= MAGNIFY.reach ? 0 : (Math.cos((d / MAGNIFY.reach) * Math.PI) + 1) / 2;
+            icon.style.setProperty('--sm-mag', (1 + (MAGNIFY.max - 1) * k).toFixed(3));
+        }
+    }
+    function resetMagnify() {
+        rows.forEach((r) => r.querySelector('.drawer-icon').style.setProperty('--sm-mag', 1));
+    }
+    function rowAt(x, y) {
+        const hit = document.elementFromPoint(x, y);
+        return hit ? rows.find((r) => r.contains(hit)) : null;
+    }
+
+    // Mouse: magnify while moving over the menu
+    holder.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse') magnifyAt(e.clientY);
+    });
+    holder.addEventListener('mouseleave', () => { hideTip(); resetMagnify(); });
+
+    // Finger: hold on an icon and slide up/down; let go to open that item
+    let drag = null;
+    holder.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse') return;
+        const row = e.target.closest('.sm-row');
+        if (!row) return;
+        drag = { x: e.clientX, y: e.clientY, moved: false, row };
+        magnifyAt(e.clientY);
+        showTip(row, row.dataset.smLabel, true);
+    });
+    holder.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerType === 'mouse') return;
+        if (Math.abs(e.clientY - drag.y) > 8) drag.moved = true;
+        magnifyAt(e.clientY);
+        const row = rowAt(e.clientX, e.clientY);
+        if (row && row !== drag.row) {
+            drag.row = row;
+            showTip(row, row.dataset.smLabel, true);
+            if (navigator.vibrate) navigator.vibrate(5);
+        }
+    });
+    const endDrag = (e, cancel) => {
+        if (!drag) return;
+        const d = drag;
+        drag = null;
+        if (!cancel && d.moved) {
+            const row = rowAt(e.clientX, e.clientY);
+            if (row) row.click();
+        }
+        if (!cancel && !d.moved) {
+            // a normal tap: the browser sends the click itself; keep the label a moment
+            setTimeout(() => { hideTip(); resetMagnify(); }, 250);
+            return;
+        }
+        hideTip();
+        resetMagnify();
+    };
+    holder.addEventListener('pointerup', (e) => endDrag(e, false));
+    holder.addEventListener('pointercancel', (e) => endDrag(e, true));
+
+    // Label next to the icon (when collapsed; when expanded the labels are already visible)
+    function showTip(target, text, always) {
+        if ((!always && body.classList.contains('sm-expanded')) || !text) return hideTip();
+        if (isPhone() && body.classList.contains('sm-expanded') && target !== expand) return hideTip();
+        const r = target.getBoundingClientRect();
+        tip.textContent = text;
+        tip.style.top = (r.top + r.height / 2) + 'px';
+        tip.style.left = (Math.max(r.right, holder.getBoundingClientRect().right) + 12) + 'px';
+        tip.classList.remove('sm-show');
+        void tip.offsetWidth; // restart the pop animation
+        tip.classList.add('sm-show');
+    }
+    function hideTip() { tip.classList.remove('sm-show'); }
+
+    // ---------- 2. Liquid capsule ----------
+    // The capsule has a top edge and a bottom edge. Each one is a spring.
+    let selected = null;
+    const top = { x: 0, v: 0, target: 0, start: 0, cfg: SPRING.lead };
+    const bot = { x: 0, v: 0, target: 0, start: 0, cfg: SPRING.lead };
+    let trailEdge = top;
+    let running = false;
+    let last = 0;
+
+    function rowBox(row) {
+        const r = row.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, height: r.height };
+    }
+
+    function select(row) {
+        const box = rowBox(row);
+        const now = performance.now();
+
+        if (!selected || reduceMotion || !pill.classList.contains('sm-show')) {
+            // first time: just appear there
+            selected = row;
+            top.x = top.target = box.top; bot.x = bot.target = box.bottom;
+            top.v = bot.v = 0;
+            draw();
+            pill.classList.add('sm-show', 'sm-pop');
+            setTimeout(() => pill.classList.remove('sm-pop'), 450);
+            return;
+        }
+        if (row === selected) return;
+
+        const goingDown = box.top > top.target;
+        selected = row;
+        top.target = box.top;
+        bot.target = box.bottom;
+        // The edge in the moving direction leads, the other edge waits a moment, then follows
+        const lead = goingDown ? bot : top;
+        const trail = goingDown ? top : bot;
+        lead.cfg = SPRING.lead; lead.start = now;
+        trail.cfg = SPRING.trail; trail.start = now + SPRING.delay;
+        trailEdge = trail;
+        start();
+    }
+
+    function start() {
+        if (running) return;
+        running = true;
+        last = performance.now();
+        requestAnimationFrame(tick);
+    }
+
+    function tick(now) {
+        const dt = Math.min(0.032, Math.max(0, now - last) / 1000);
+        last = now;
+        step(top, now, dt);
+        step(bot, now, dt);
+        // the bounce may squash the capsule a little, but not too much
+        const minH = (selected ? selected.getBoundingClientRect().height : 42) * SPRING.minHeight;
+        if (bot.x - top.x < minH) {
+            if (trailEdge === top) { top.x = bot.x - minH; top.v = Math.min(top.v, bot.v); }
+            else { bot.x = top.x + minH; bot.v = Math.max(bot.v, top.v); }
+        }
+        draw();
+        const settled = [top, bot].every((s) => Math.abs(s.target - s.x) < 0.3 && Math.abs(s.v) < 0.3);
+        if (settled) {
+            top.x = top.target; bot.x = bot.target; top.v = bot.v = 0;
+            draw();
+            running = false;
+            return;
+        }
+        requestAnimationFrame(tick);
+    }
+
+    function step(s, now, dt) {
+        if (now < s.start) return;
+        const force = s.cfg.stiffness * (s.target - s.x) - s.cfg.damping * s.v;
+        s.v += force * dt;
+        s.x += s.v * dt;
+    }
+
+    // Put the capsule on screen
+    function draw() {
+        const h = holder.getBoundingClientRect();
+        const base = selected ? selected.getBoundingClientRect().height : 42;
+        const height = bot.x - top.x;
+        const stretch = Math.max(0, height - base);
+        // stretched liquid gets thinner (but not too thin)
+        const inset = 8 + Math.min(7, stretch * SPRING.squeeze);
+        pill.style.top = top.x + 'px';
+        pill.style.height = height + 'px';
+        pill.style.left = (h.left + inset) + 'px';
+        pill.style.width = Math.max(20, h.width - inset * 2) + 'px';
+        pill.style.setProperty('--sm-stretch', Math.min(1, stretch / 80).toFixed(3));
+    }
+
+    // Snap the capsule to its row (no animation): used when the menu resizes, slides or scrolls
+    function snap() {
+        if (!selected) return;
+        const box = rowBox(selected);
+        top.x = top.target = box.top; bot.x = bot.target = box.bottom;
+        top.v = bot.v = 0;
+        draw();
+    }
+    // Keep the capsule on its row while the menu is moving (expand / slide in / slide out)
+    function followLayout() {
+        const end = performance.now() + 500;
+        (function follow() {
+            if (!running) snap();
+            if (performance.now() < end) requestAnimationFrame(follow);
+            else checkScroll();
+        })();
+    }
+    // If the menu is too tall for the screen (for example a phone turned sideways),
+    // a finger on the icons should scroll the menu instead of the magnify slide.
+    function checkScroll() {
+        holder.classList.toggle('sm-scroll', holder.scrollHeight > holder.clientHeight + 1);
+    }
+
+    // Dim the capsule when its panel is closed
+    function updateIdle() {
+        const open = selected && selected.querySelector('.drawer-icon.openIcon');
+        pill.classList.toggle('sm-idle', !open);
+    }
+
+    holder.addEventListener('scroll', snap, { passive: true });
+    window.addEventListener('resize', followLayout);
+
+    // Panels can also be opened from other places (for example the buttons on the welcome screen).
+    // Watch the icons, so the capsule always shows the open panel.
+    const watcher = new MutationObserver(() => {
+        const open = rows.find((r) => r.querySelector('.drawer-icon.openIcon'));
+        if (open && open !== selected) select(open);
+        updateIdle();
+    });
+    rows.forEach((r) => watcher.observe(r.querySelector('.drawer-icon'), { attributes: true, attributeFilter: ['class'] }));
+
+    function toggleExpand() {
+        body.classList.toggle('sm-expanded');
+        localStorage.setItem('sm-expanded', body.classList.contains('sm-expanded') ? '1' : '0');
+        expand.setAttribute('aria-label', body.classList.contains('sm-expanded') ? 'Collapse menu' : 'Expand menu');
+        hideTip();
+        followLayout();
+    }
+
+    // Start (after everything above is ready)
+    setPhone();
+
+    // If a panel is already open when the page loads, start the capsule there
+    setTimeout(() => {
+        const open = rows.find((r) => r.querySelector('.drawer-icon.openIcon'));
+        if (open) select(open);
+        updateIdle();
+    }, 500);
+
+    function el(tag, id, cls) {
+        const e = document.createElement(tag);
+        if (id) e.id = id;
+        if (cls) e.className = cls;
+        return e;
+    }
+})();
