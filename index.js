@@ -108,11 +108,23 @@
 
     // ---------- Phone mode ----------
     function isPhone() { return body.classList.contains('sm-phone'); }
+    // Layout: rail on big screens, button on small screens.
+    // (setMode is only used by the design mockup; it is not saved and there is no setting for it.)
+    let mode = 'auto';
     function setPhone() {
-        body.classList.toggle('sm-phone', phoneQuery.matches);
-        if (!phoneQuery.matches) body.classList.remove('sm-rail-open');
+        const button = mode === 'button' || (mode === 'auto' && phoneQuery.matches);
+        body.classList.toggle('sm-phone', button);
+        if (!button) body.classList.remove('sm-rail-open');
         followLayout();
     }
+    // Can be called from outside: window.SideMenu.setMode('button')
+    window.SideMenu = {
+        setMode(m) {
+            mode = ['auto', 'button', 'rail'].includes(m) ? m : 'auto';
+            setPhone();
+        },
+        getMode: () => mode,
+    };
     phoneQuery.addEventListener('change', setPhone);
 
     function openRail() { body.classList.add('sm-rail-open'); followLayout(); }

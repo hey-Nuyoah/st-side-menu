@@ -555,3 +555,82 @@ body.no-blur #sm-tip {
     body.sm-enabled .sm-row .drawer-icon { transform: none !important; }
     #sm-tip.sm-show, #sm-pill.sm-pop { animation: none; }
 }
+
+/* =====================================================================
+   LOCK: the menu always looks the same.
+   SillyTavern themes change text color, font, font size, line height and
+   text shadow. Fix them here for the menu only (not for the settings
+   panels, they still follow your theme).
+   ===================================================================== */
+html body.sm-enabled {
+    --sm-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+/* parts that are only menu (nothing from SillyTavern inside) */
+html body.sm-enabled #sm-glass,
+html body.sm-enabled #sm-pill,
+html body.sm-enabled #sm-tip,
+html body.sm-enabled #sm-expand,
+html body.sm-enabled #sm-fab,
+html body.sm-enabled #sm-shade,
+html body.sm-enabled .sm-header,
+html body.sm-enabled .sm-header *:not(i),
+html body.sm-enabled .sm-group,
+html body.sm-enabled .sm-row,
+html body.sm-enabled .sm-row .sm-label {
+    font-family: var(--sm-font) !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    line-height: 1.2 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    text-shadow: none !important;
+}
+/* the menu text */
+html body.sm-enabled .sm-row,
+html body.sm-enabled .sm-row .sm-label {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+}
+html body.sm-enabled .sm-brand b {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+}
+html body.sm-enabled .sm-brand small {
+    font-size: 11px !important;
+    color: rgba(255, 255, 255, 0.55) !important;
+}
+html body.sm-enabled .sm-group {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    letter-spacing: 1.2px !important;
+    text-transform: uppercase !important;
+    color: rgba(255, 255, 255, 0.45) !important;
+}
+html body.sm-enabled:not(.sm-expanded) .sm-group {
+    color: transparent !important;
+}
+html body.sm-enabled #sm-tip {
+    font-size: 12px !important;
+    color: #222 !important;
+}
+html body.sm-enabled #sm-expand,
+html body.sm-enabled #sm-expand i {
+    font-size: 10px !important;
+    color: #222 !important;
+    text-shadow: none !important;
+}
+/* icons: keep the icon font, fix size, color and shadow */
+html body.sm-enabled .sm-row .drawer-icon,
+html body.sm-enabled .sm-logo i,
+html body.sm-enabled #sm-fab i {
+    font-size: 18px !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+    line-height: 1 !important;
+}
+html body.sm-enabled .sm-logo i {
+    font-size: 17px !important;
+    color: #fff !important;
+    text-shadow: none !important;
+}
