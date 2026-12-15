@@ -9,7 +9,13 @@ body.sm-enabled {
     --sm-speed: 0.35s;              /* animation speed */
     --sm-ease: cubic-bezier(0.32, 0.72, 0, 1);
     --sm-accent: #ff5a36;           /* logo / dot color */
-    --sm-glass: rgba(18, 16, 14, 0.38);   /* glass tint: darker = easier to read */
+    --sm-glass: rgba(255, 255, 255, 0.06); /* glass tint: almost colorless */
+    /* icon/text colors. Two fixed sets; the menu picks one by looking at what is behind the glass */
+    --sm-ink: rgba(255, 255, 255, 0.94);
+    --sm-ink-dim: rgba(255, 255, 255, 0.5);
+    --sm-ink-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    --sm-edge: rgba(0, 0, 0, 0);           /* thin dark outline, only needed on bright pages */
+    --sm-drop: rgba(0, 0, 0, 0.30);        /* shadow under the glass */
     --sm-line: rgba(255, 255, 255, 0.18);
     --sm-text: rgba(255, 255, 255, 0.92);
     --topBarBlockSize: 0px;         /* no top bar anymore */
@@ -21,6 +27,15 @@ body.sm-enabled {
 }
 body.sm-enabled.sm-expanded {
     --sm-w: var(--sm-big);
+}
+/* bright page behind the rail: dark icons, a hint of white in the glass, a thin outline */
+body.sm-enabled.sm-on-light {
+    --sm-glass: rgba(255, 255, 255, 0.22);
+    --sm-ink: rgba(28, 28, 36, 0.86);
+    --sm-ink-dim: rgba(28, 28, 36, 0.45);
+    --sm-ink-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);
+    --sm-edge: rgba(0, 0, 0, 0.10);
+    --sm-drop: rgba(60, 30, 50, 0.14);
 }
 
 /* Old top bar: hidden */
@@ -41,15 +56,18 @@ body.sm-enabled #top-bar {
     background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 35%, rgba(255, 255, 255, 0.06));
     background-color: var(--sm-glass);
-    backdrop-filter: blur(28px) saturate(170%) brightness(0.9);
-    -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(0.9);
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border: 0;
     box-shadow:
-        inset 0 0 20px rgba(255, 255, 255, 0.06),
-        inset 0 1px 1px rgba(255, 255, 255, 0.35),
-        0 10px 40px rgba(0, 0, 0, 0.45);
+        0 0 0 0.5px var(--sm-edge),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.55),
+        inset 0 0 24px rgba(255, 255, 255, 0.08),
+        0 10px 36px var(--sm-drop);
     z-index: 5000;
-    transition: width var(--sm-speed) var(--sm-ease), left var(--sm-speed) var(--sm-ease);
+    transition: width var(--sm-speed) var(--sm-ease), left var(--sm-speed) var(--sm-ease),
+        background-color 0.4s, box-shadow 0.4s;
     pointer-events: none;
 }
 /* Shiny edge: bright at top-left and bottom-right, clear in the middle */
@@ -61,12 +79,12 @@ body.sm-enabled #top-bar {
     border-radius: inherit;
     padding: 1.5px;
     background: linear-gradient(150deg,
-        rgba(255, 255, 255, 0.75) 0%,
-        rgba(255, 255, 255, 0.15) 18%,
-        rgba(255, 255, 255, 0) 45%,
-        rgba(255, 255, 255, 0) 65%,
-        rgba(255, 255, 255, 0.25) 85%,
-        rgba(255, 255, 255, 0.55) 100%);
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.25) 16%,
+        rgba(255, 255, 255, 0) 40%,
+        rgba(255, 255, 255, 0) 62%,
+        rgba(255, 255, 255, 0.3) 84%,
+        rgba(255, 255, 255, 0.8) 100%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -312,16 +330,18 @@ body.sm-expanded #sys-settings-button .sm-row:has(.fa-plug-circle-exclamation)::
     --sm-stretch: 0;                /* 0 = normal, 1 = fully stretched (from JS) */
     position: fixed;
     border-radius: 999px;
+    --sm-pill-fill: rgba(255, 255, 255, 0.14);
     background:
-        radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 60%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+        radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 60%),
+        linear-gradient(180deg, var(--sm-pill-fill), rgba(255, 255, 255, 0.04));
     box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.6),
-        inset 0 -2px 6px rgba(255, 255, 255, 0.08),
-        inset 0 0 12px rgba(255, 255, 255, 0.10),
-        0 6px 18px rgba(0, 0, 0, calc(0.28 - var(--sm-stretch) * 0.1));
-    backdrop-filter: blur(4px) saturate(180%) brightness(1.15);
-    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.15);
+        0 0 0 0.5px var(--sm-edge),
+        inset 0 1px 1px rgba(255, 255, 255, 0.7),
+        inset 0 -2px 6px rgba(255, 255, 255, 0.10),
+        inset 0 0 12px rgba(255, 255, 255, 0.12),
+        0 6px 18px rgba(0, 0, 0, calc(0.22 - var(--sm-stretch) * 0.08));
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.12);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.12);
     z-index: 5001;
     opacity: 0;
     pointer-events: none;
@@ -330,6 +350,15 @@ body.sm-expanded #sys-settings-button .sm-row:has(.fa-plug-circle-exclamation)::
 }
 #sm-pill.sm-show {
     opacity: 1;
+}
+/* bright page: a whiter, glossier capsule with a soft shadow, so it still stands out */
+body.sm-on-light #sm-pill {
+    --sm-pill-fill: rgba(255, 255, 255, 0.55);
+    box-shadow:
+        0 0 0 0.5px rgba(0, 0, 0, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 6px rgba(255, 255, 255, 0.3),
+        0 4px 14px rgba(80, 40, 60, calc(0.16 - var(--sm-stretch) * 0.06));
 }
 /* panel of the selected item is closed: capsule gets quieter */
 #sm-pill.sm-show.sm-idle {
@@ -404,7 +433,7 @@ body.sm-enabled #sheld {
 /* ================= PHONE (iPhone) ================= */
 /* The rail is hidden. A glass button at the top-left opens it. */
 body.sm-phone {
-    --sm-fab: 44px;                                         /* button size (Apple's smallest finger size) */
+    --sm-fab: 38px;                                         /* button size */
     --sm-bar: calc(var(--sm-top) + var(--sm-fab) + 8px);    /* space kept at the top for the button */
     --sm-rail-top: var(--sm-bar);
 }
@@ -419,19 +448,36 @@ body.sm-phone #sm-fab {
     border-radius: 50%;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-    color: #fff;
     cursor: pointer;
     z-index: 5004;
+    --sm-fab-ink: rgba(255, 255, 255, 0.94);
+    --sm-fab-glass: rgba(255, 255, 255, 0.08);
+    --sm-fab-edge: rgba(0, 0, 0, 0);
     background:
-        radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 60%),
-        rgba(18, 16, 14, 0.38);
-    backdrop-filter: blur(20px) saturate(170%);
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 6px 18px rgba(0, 0, 0, 0.35);
+        radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 60%),
+        var(--sm-fab-glass);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 0;
+    box-shadow:
+        0 0 0 0.5px var(--sm-fab-edge),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.7),
+        0 4px 14px rgba(0, 0, 0, 0.18);
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s;
+}
+/* hidden extra space a finger can still hit (Apple asks for 44px) */
+body.sm-phone #sm-fab::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+}
+body.sm-phone.sm-fab-light #sm-fab {
+    --sm-fab-ink: rgba(28, 28, 36, 0.86);
+    --sm-fab-glass: rgba(255, 255, 255, 0.35);
+    --sm-fab-edge: rgba(0, 0, 0, 0.10);
 }
 body.sm-phone #sm-fab:active {
     transform: scale(0.9);
@@ -498,7 +544,7 @@ body.sm-phone #sm-shade {
     height: 100vh;
     height: 100dvh;   /* exact size: "inset: 0" alone is not enough here */
     z-index: 4999;
-    background: rgba(0, 0, 0, 0.35);
+    background: rgba(0, 0, 0, 0.2);
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--sm-speed);
@@ -508,12 +554,18 @@ body.sm-phone.sm-rail-open #sm-shade {
     pointer-events: auto;
 }
 
-/* Chat: starts under the button */
+/* Chat: goes all the way to the top. The button floats over it.
+   The first message starts under the button; when you scroll, messages slide under the glass. */
 body.sm-enabled.sm-phone #sheld {
-    top: var(--sm-bar) !important;
-    height: calc(100dvh - var(--sm-bar)) !important;
-    max-height: calc(100dvh - var(--sm-bar)) !important;
+    top: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
     margin-top: 0 !important;
+}
+body.sm-enabled.sm-phone #chat {
+    padding-top: var(--sm-bar) !important;
+    scroll-padding-top: var(--sm-bar);
 }
 
 /* Panels: full width under the button (SillyTavern uses !important here, so we must too) */
@@ -534,16 +586,16 @@ body.sm-enabled.sm-phone #top-settings-holder .drawer-content.openDrawer {
 /* SillyTavern "No Blur Effect" turns off ALL blur.
    Keep blur on these 3 small glass parts, so the glass still looks like glass. */
 body.no-blur #sm-glass {
-    backdrop-filter: blur(28px) saturate(170%) brightness(0.9) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(0.9) !important;
+    backdrop-filter: blur(18px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
 }
 body.no-blur #sm-pill {
-    backdrop-filter: blur(4px) saturate(180%) brightness(1.15) !important;
-    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.15) !important;
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.12) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.12) !important;
 }
 body.no-blur #sm-fab {
-    backdrop-filter: blur(20px) saturate(170%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+    backdrop-filter: blur(16px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
 }
 body.no-blur #sm-tip {
     backdrop-filter: blur(10px) !important;
@@ -584,13 +636,14 @@ html body.sm-enabled .sm-row .sm-label {
     line-height: 1.2 !important;
     letter-spacing: normal !important;
     text-transform: none !important;
-    color: rgba(255, 255, 255, 0.92) !important;
+    color: var(--sm-ink) !important;
     text-shadow: none !important;
 }
 /* the menu text */
 html body.sm-enabled .sm-row,
 html body.sm-enabled .sm-row .sm-label {
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+    text-shadow: var(--sm-ink-shadow) !important;
+    transition: color 0.4s;
 }
 html body.sm-enabled .sm-brand b {
     font-size: 15px !important;
@@ -598,14 +651,14 @@ html body.sm-enabled .sm-brand b {
 }
 html body.sm-enabled .sm-brand small {
     font-size: 11px !important;
-    color: rgba(255, 255, 255, 0.55) !important;
+    color: var(--sm-ink-dim) !important;
 }
 html body.sm-enabled .sm-group {
     font-size: 10px !important;
     font-weight: 600 !important;
     letter-spacing: 1.2px !important;
     text-transform: uppercase !important;
-    color: rgba(255, 255, 255, 0.45) !important;
+    color: var(--sm-ink-dim) !important;
 }
 html body.sm-enabled:not(.sm-expanded) .sm-group {
     color: transparent !important;
@@ -621,16 +674,35 @@ html body.sm-enabled #sm-expand i {
     text-shadow: none !important;
 }
 /* icons: keep the icon font, fix size, color and shadow */
-html body.sm-enabled .sm-row .drawer-icon,
-html body.sm-enabled .sm-logo i,
-html body.sm-enabled #sm-fab i {
+html body.sm-enabled .sm-row .drawer-icon {
     font-size: 18px !important;
-    color: rgba(255, 255, 255, 0.92) !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+    color: var(--sm-ink) !important;
+    text-shadow: var(--sm-ink-shadow) !important;
+    line-height: 1 !important;
+    transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s, color 0.4s !important;
+}
+html body.sm-enabled #sm-fab i {
+    font-size: 16px !important;
+    color: var(--sm-fab-ink) !important;
+    text-shadow: none !important;
     line-height: 1 !important;
 }
 html body.sm-enabled .sm-logo i {
+    line-height: 1 !important;
     font-size: 17px !important;
     color: #fff !important;
     text-shadow: none !important;
+}
+
+/* bright page: closed icons a bit stronger, so they are not washed out */
+body.sm-enabled.sm-on-light .sm-row .drawer-icon.closedIcon {
+    opacity: 0.85;
+}
+/* bright page: thin outline on the expand button so it does not vanish */
+body.sm-on-light #sm-expand {
+    box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+/* bright page: a light veil instead of a dark one, so the glass stays clear */
+body.sm-phone.sm-on-light #sm-shade {
+    background: rgba(255, 255, 255, 0.18);
 }
