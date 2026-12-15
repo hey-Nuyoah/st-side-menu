@@ -119,7 +119,7 @@ body.sm-enabled #top-settings-holder {
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
-    gap: 2px;
+    gap: 5px;
     overflow-x: clip;
     overflow-y: auto;
     scrollbar-width: none;
@@ -241,7 +241,7 @@ body.sm-enabled .sm-row {
     user-select: none;
     -webkit-touch-callout: none;
 }
-body.sm-enabled .sm-row .drawer-icon {
+body.sm-enabled .sm-row .sm-icon {
     font-size: 18px;
     width: 22px;
     padding: 0;
@@ -252,11 +252,8 @@ body.sm-enabled .sm-row .drawer-icon {
     transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s;
     will-change: transform;
 }
-body.sm-enabled .sm-row .drawer-icon.closedIcon {
-    opacity: 0.75;
-}
 @media (hover: hover) {
-    body.sm-enabled .sm-row:hover .drawer-icon {
+    body.sm-enabled .sm-row:hover .sm-icon {
         opacity: 1;
         filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
     }
@@ -268,7 +265,7 @@ body.sm-enabled .sm-row .drawer-icon.closedIcon {
     }
 }
 /* Small "press" when clicked */
-body.sm-enabled .sm-row:active .drawer-icon {
+body.sm-enabled .sm-row:active .sm-icon {
     transform: scale(calc(var(--sm-mag, 1) * 0.88));
     transition-duration: 0.08s;
 }
@@ -613,7 +610,7 @@ body.no-blur #sm-tip {
 
 /* People who turn on "reduce motion" in their system get no zoom or bounce */
 @media (prefers-reduced-motion: reduce) {
-    body.sm-enabled .sm-row .drawer-icon { transform: none !important; }
+    html body.sm-enabled .sm-row .sm-icon { transform: none !important; }
     #sm-tip.sm-show, #sm-pill.sm-pop { animation: none; }
 }
 
@@ -660,20 +657,105 @@ html body.sm-enabled #top-settings-holder .drawer-content {
     visibility: visible;
 }
 
-/* Icon brightness: themes often set .drawer-icon opacity with !important */
-html body.sm-enabled .sm-row .drawer-icon {
-    opacity: 0.75 !important;
+/* Layout lock: heavy themes stretch .drawer (flex: 1 1 0) and center the toggle.
+   Use the ID so these rules beat "#top-settings-holder > .drawer ..." in themes. */
+html body.sm-enabled #top-settings-holder {
+    gap: 5px !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
 }
-html body.sm-enabled.sm-on-light .sm-row .drawer-icon {
+html body.sm-enabled #top-settings-holder > .drawer {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 0 0 13px !important;
+    position: relative !important;
+}
+html body.sm-enabled.sm-phone #top-settings-holder > .drawer > .drawer-toggle.sm-row {
+    height: 48px !important;
+}
+/* SillyTavern's own icon stays (it keeps the open/closed state and keyboard focus),
+   but it is hidden: themes can put any picture on it. We draw .sm-icon instead. */
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: none !important;
+    animation: none !important;
+}
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon::before,
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon::after {
+    display: none !important;
+}
+/* our icon: Font Awesome glyph, our size, color, zoom */
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon {
+    display: inline-block !important;
+    position: relative !important;
+    flex: 0 0 22px !important;
+    width: 22px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    -webkit-mask: none !important;
+    mask: none !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    text-align: center !important;
+    color: var(--sm-ink) !important;
+    text-shadow: var(--sm-ink-shadow) !important;
+    opacity: 0.75 !important;
+    transform: scale(var(--sm-mag, 1)) !important;
+    transform-origin: center !important;
+    transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s, color 0.4s !important;
+}
+html body.sm-enabled.sm-on-light #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon {
     opacity: 0.85 !important;
 }
-html body.sm-enabled .sm-row .drawer-icon.openIcon {
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon.sm-open {
     opacity: 1 !important;
 }
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row:active > .sm-icon {
+    transform: scale(calc(var(--sm-mag, 1) * 0.88)) !important;
+    transition-duration: 0.08s !important;
+}
 @media (hover: hover) {
-    html body.sm-enabled .sm-row:hover .drawer-icon {
+    html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row:hover > .sm-icon {
         opacity: 1 !important;
     }
+}
+@media (prefers-reduced-motion: reduce) {
+    html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon { transform: none !important; }
 }
 
 /* parts that are only menu (nothing from SillyTavern inside) */
@@ -731,14 +813,6 @@ html body.sm-enabled #sm-expand i {
     font-size: 10px !important;
     color: #222 !important;
     text-shadow: none !important;
-}
-/* icons: keep the icon font, fix size, color and shadow */
-html body.sm-enabled .sm-row .drawer-icon {
-    font-size: 18px !important;
-    color: var(--sm-ink) !important;
-    text-shadow: var(--sm-ink-shadow) !important;
-    line-height: 1 !important;
-    transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s, color 0.4s !important;
 }
 html body.sm-enabled #sm-fab i {
     font-size: 16px !important;
