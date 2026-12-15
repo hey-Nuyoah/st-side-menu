@@ -564,8 +564,17 @@ body.sm-enabled.sm-phone #sheld {
     margin-top: 0 !important;
 }
 body.sm-enabled.sm-phone #chat {
-    padding-top: var(--sm-bar) !important;
-    scroll-padding-top: var(--sm-bar);
+    padding-top: env(safe-area-inset-top) !important;   /* only the iPhone status bar / notch */
+}
+/* The button floats over the top-left corner. Instead of pushing the whole chat down,
+   move only what would sit under it: */
+/* - welcome screen title row: make room on the left */
+html body.sm-enabled.sm-phone #chat .welcomePanel .welcomeHeaderTitle {
+    padding-left: calc(var(--sm-fab) + 8px) !important;
+}
+/* - first message: move only its avatar down (the text stays at the top) */
+html body.sm-enabled.sm-phone #chat > .mes:first-of-type .mesAvatarWrapper {
+    margin-top: calc(var(--sm-top) + var(--sm-fab) - 4px) !important;
 }
 
 /* Panels: full width under the button (SillyTavern uses !important here, so we must too) */
@@ -617,6 +626,56 @@ body.no-blur #sm-tip {
 html body.sm-enabled {
     --sm-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 }
+/* The menu containers come from SillyTavern, so themes may paint them.
+   Clear them, so nothing covers the glass (#sm-glass) and the capsule (#sm-pill).
+   transform / filter / backdrop-filter here would also break the settings panels inside. */
+html body.sm-enabled #top-settings-holder,
+html body.sm-enabled #top-settings-holder > .drawer,
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle,
+html body.sm-enabled #top-bar {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    mix-blend-mode: normal !important;
+}
+html body.sm-enabled #top-settings-holder::before,
+html body.sm-enabled #top-settings-holder::after,
+html body.sm-enabled #top-settings-holder > .drawer::before,
+html body.sm-enabled #top-settings-holder > .drawer::after {
+    display: none !important;
+}
+/* phone: the closed rail hides itself with visibility (set above); keep that working */
+html body.sm-enabled.sm-phone:not(.sm-rail-open) #top-settings-holder {
+    visibility: hidden !important;
+}
+html body.sm-enabled #top-settings-holder .drawer-content {
+    visibility: visible;
+}
+
+/* Icon brightness: themes often set .drawer-icon opacity with !important */
+html body.sm-enabled .sm-row .drawer-icon {
+    opacity: 0.75 !important;
+}
+html body.sm-enabled.sm-on-light .sm-row .drawer-icon {
+    opacity: 0.85 !important;
+}
+html body.sm-enabled .sm-row .drawer-icon.openIcon {
+    opacity: 1 !important;
+}
+@media (hover: hover) {
+    html body.sm-enabled .sm-row:hover .drawer-icon {
+        opacity: 1 !important;
+    }
+}
+
 /* parts that are only menu (nothing from SillyTavern inside) */
 html body.sm-enabled #sm-glass,
 html body.sm-enabled #sm-pill,
@@ -694,10 +753,6 @@ html body.sm-enabled .sm-logo i {
     text-shadow: none !important;
 }
 
-/* bright page: closed icons a bit stronger, so they are not washed out */
-body.sm-enabled.sm-on-light .sm-row .drawer-icon.closedIcon {
-    opacity: 0.85;
-}
 /* bright page: thin outline on the expand button so it does not vanish */
 body.sm-on-light #sm-expand {
     box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.18);
