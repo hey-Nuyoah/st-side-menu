@@ -84,6 +84,11 @@
 
     // Rows
     const rows = [];
+    function syncIcon(native, icon) {
+        if (!native) { icon.className = 'sm-icon fa-solid fa-circle fa-fw'; return; }
+        const fa = [...native.classList].filter((c) => /^fa-|^fa$/.test(c));
+        icon.className = ['sm-icon', ...fa, native.classList.contains('openIcon') ? 'sm-open' : ''].join(' ').trim();
+    }
     holder.querySelectorAll(':scope > .drawer').forEach((drawer) => {
         const info = ITEMS[drawer.id];
         const toggle = drawer.querySelector(':scope > .drawer-toggle');
@@ -91,6 +96,13 @@
         drawer.style.order = info ? info.order : 40;
         const label = el('span', null, 'sm-label sm-text');
         label.textContent = info ? info.label : (toggle.querySelector('.drawer-icon')?.title || '');
+        // Our own icon: themes restyle .drawer-icon (custom SVG masks, sizes, transform),
+        // so we copy only its Font Awesome classes and draw this one instead.
+        const native = toggle.querySelector('.drawer-icon');
+        const icon = el('i', null, 'sm-icon');
+        icon.setAttribute('aria-hidden', 'true');
+        syncIcon(native, icon);
+        toggle.prepend(icon);
         toggle.append(label);
         toggle.classList.add('sm-row');
         toggle.dataset.smLabel = label.textContent;
@@ -142,7 +154,7 @@
     function magnifyAt(y) {
         if (reduceMotion) return;
         for (const row of rows) {
-            const icon = row.querySelector('.drawer-icon');
+            const icon = row.querySelector('.sm-icon');
             const r = row.getBoundingClientRect();
             const d = Math.abs(y - (r.top + r.height / 2));
             // smooth bell curve: 1 at the pointer, 0 at "reach" px away
@@ -151,7 +163,7 @@
         }
     }
     function resetMagnify() {
-        rows.forEach((r) => r.querySelector('.drawer-icon').style.setProperty('--sm-mag', 1));
+        rows.forEach((r) => r.querySelector('.sm-icon').style.setProperty('--sm-mag', 1));
     }
     function rowAt(x, y) {
         const hit = document.elementFromPoint(x, y);
@@ -355,6 +367,7 @@
     // Panels can also be opened from other places (for example the buttons on the welcome screen).
     // Watch the icons, so the capsule always shows the open panel.
     const watcher = new MutationObserver(() => {
+        rows.forEach((r) => syncIcon(r.querySelector('.drawer-icon'), r.querySelector('.sm-icon')));
         const open = rows.find((r) => r.querySelector('.drawer-icon.openIcon'));
         if (open && open !== selected) select(open);
         updateIdle();
