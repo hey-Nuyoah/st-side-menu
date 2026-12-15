@@ -269,10 +269,18 @@
     }
 
     function tick(now) {
-        const dt = Math.min(0.032, Math.max(0, now - last) / 1000);
+        // Use the real time since the last frame, cut into small steps.
+        // So the animation looks the same on fast and slow devices (no slow motion when frames are late).
+        let elapsed = Math.min(150, Math.max(0, now - last));
+        let t = last;
         last = now;
-        step(top, now, dt);
-        step(bot, now, dt);
+        while (elapsed > 0) {
+            const ms = Math.min(4, elapsed);
+            t += ms;
+            elapsed -= ms;
+            step(top, t, ms / 1000);
+            step(bot, t, ms / 1000);
+        }
         // the bounce may squash the capsule a little, but not too much
         const minH = (selected ? selected.getBoundingClientRect().height : 42) * SPRING.minHeight;
         if (bot.x - top.x < minH) {
@@ -361,8 +369,97 @@
         followLayout();
     }
 
+    // ---------- 3. Light or dark behind the glass? ----------
+    // The glass is almost colorless, so the icons need to be dark on a bright page and white on a dark page.
+    // We look at what is behind the glass (page colors and the background picture) and switch between
+    // our own two fixed color sets. Theme colors are never used for the menu itself.
+    const TONE = { light: 0.62, dark: 0.5 };   // brightness 0..1: above "light" = bright, below "dark" = dark
+    const ours = (e) => e.id && e.id.startsWith('sm-') || holder.contains(e);
+    const imageCache = new Map();               // picture url -> brightness of its left part (or null while loading)
+
+    function parseColor(c) {
+        const m = c && c.match(/rgba?\(([^)]+)\)/);
+        if (!m) return null;
+        const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+        return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 };
+    }
+    function lum(c) { return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255; }
+
+    function imageBrightness(url) {
+        if (imageCache.has(url)) return imageCache.get(url);
+        imageCache.set(url, null);
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const cv = document.createElement('canvas');
+                cv.width = 24; cv.height = 24;
+                const cx = cv.getContext('2d', { willReadFrequently: true });
+                cx.drawImage(img, 0, 0, 24, 24);
+                const d = cx.getImageData(0, 0, 8, 24).data;   // left third of the picture
+                let sum = 0;
+                for (let i = 0; i < d.length; i += 4) sum += lum({ r: d[i], g: d[i + 1], b: d[i + 2] });
+                imageCache.set(url, sum / (d.length / 4));
+            } catch (e) { imageCache.set(url, 0.3); }      // picture from another site: assume dark
+            scheduleTone();
+        };
+        img.onerror = () => { imageCache.set(url, 0.3); };
+        img.src = url;
+        return null;
+    }
+
+    // brightness at one point of the screen, ignoring the menu itself
+    function brightnessAt(x, y) {
+        for (const e of document.elementsFromPoint(x, y)) {
+            if (ours(e)) continue;
+            const cs = getComputedStyle(e);
+            const bg = parseColor(cs.backgroundColor);
+            if (bg && bg.a >= 0.5) return lum(bg);
+            const url = cs.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
+            if (url) return imageBrightness(url[1]);
+        }
+        return null;
+    }
+
+    function toneOf(rect, current) {
+        const vals = [];
+        for (let i = 0; i < 6; i++) {
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + (rect.height * (i + 0.5)) / 6;
+            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+            const v = brightnessAt(x, y);
+            if (v !== null) vals.push(v);
+        }
+        if (!vals.length) return current;
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        if (avg > TONE.light) return true;
+        if (avg < TONE.dark) return false;
+        return current;   // in between: keep the last choice, so it does not flicker
+    }
+
+    function updateTone() {
+        // rail: where the rail is (or will be, when it slides in on a phone)
+        const g = glass.getBoundingClientRect();
+        const railRect = { left: Math.max(0, g.left) + (g.left < 0 ? 12 : 0), top: g.top, width: Math.max(g.width, 40), height: g.height };
+        body.classList.toggle('sm-on-light', toneOf(railRect, body.classList.contains('sm-on-light')));
+        if (isPhone()) body.classList.toggle('sm-fab-light', toneOf(fab.getBoundingClientRect(), body.classList.contains('sm-fab-light')));
+    }
+    let toneTimer = 0;
+    function scheduleTone() {
+        clearTimeout(toneTimer);
+        toneTimer = setTimeout(updateTone, 120);
+    }
+    // check again when the theme, the background picture, the layout or an open panel changes
+    const toneWatcher = new MutationObserver(scheduleTone);
+    toneWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    toneWatcher.observe(body, { attributes: true, attributeFilter: ['class', 'style'] });
+    ['bg1', 'bg_custom'].forEach((id) => { const e = document.getElementById(id); if (e) toneWatcher.observe(e, { attributes: true }); });
+    window.addEventListener('resize', scheduleTone);
+    document.getElementById('chat')?.addEventListener('scroll', scheduleTone, { passive: true });
+    setInterval(() => { if (!document.hidden) updateTone(); }, 3000);   // safety net
+
     // Start (after everything above is ready)
     setPhone();
+    updateTone();
 
     // If a panel is already open when the page loads, start the capsule there
     setTimeout(() => {

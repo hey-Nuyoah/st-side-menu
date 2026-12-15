@@ -13,6 +13,10 @@ A SillyTavern extension that turns the top menu bar into a **liquid glass side m
 |---|---|---|
 | ![Magnify](images/magnify.png) | ![Liquid capsule](images/capsule.png) | ![iPhone](images/iphone.png) |
 
+Light and dark pages (the icons switch color by themselves):
+
+![Light and dark](images/light-dark-phone.png)
+
 ## Install
 
 1. In SillyTavern, open **Extensions** (the cubes icon).
