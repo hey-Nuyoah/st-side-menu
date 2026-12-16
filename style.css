@@ -858,25 +858,38 @@ body.sm-on-light #sm-expand {
 /* =====================================================================
    Browser bar color (iPhone Safari)
    ===================================================================== */
-/* Bar color TEST methods (chosen in the Bar color popover).
-   --sm-bar-top / --sm-bar-bottom are set by the script.
-   "page": html and body get a solid color (top bar also uses theme-color).
-   "layer": + a solid layer behind the chat input, the input itself keeps its theme look.
-   "input": + the chat input itself becomes solid (this changes how themes look). */
-html.sm-bar-page,
-html.sm-bar-page body.sm-enabled {
-    background-color: var(--sm-bar-bottom) !important;
-}
-html.sm-bar-layer body.sm-enabled #form_sheld {
-    background-color: var(--sm-bar-bottom) !important;
-}
-html.sm-bar-input body.sm-enabled #send_form {
-    background: var(--sm-bar-bottom) !important;
-    opacity: 1 !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    box-shadow: none !important;
+/* Edge strips for the iPhone Safari bars (see index.js).
+   Each strip is 40px tall + full width, but only --sm-edge-px of it is inside the screen:
+   the rest hangs outside. Positions use "top" because SillyTavern's transform on <html>
+   makes "bottom: 0" measure from the wrong box. */
+html body.sm-enabled #sm-edge-top,
+html body.sm-enabled #sm-edge-bottom {
+    position: fixed !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 40px !important;
+    margin: 0 !important;
+    padding: 0 !important;
     border: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: none !important;
+    display: block !important;
+    visibility: visible !important;
+    z-index: 2147483000 !important;
+}
+html body.sm-enabled #sm-edge-top {
+    top: calc(var(--sm-edge-px, 5px) - 40px) !important;
+}
+html body.sm-enabled #sm-edge-bottom {
+    top: calc(100vh - var(--sm-edge-px, 5px)) !important;
+    top: calc(100dvh - var(--sm-edge-px, 5px)) !important;
+}
+/* test: behind everything (under the wallpaper #bg1 and the chat) */
+html body.sm-enabled.sm-edge-behind #sm-edge-top,
+html body.sm-enabled.sm-edge-behind #sm-edge-bottom {
+    z-index: -2 !important;
 }
 #sm-tint-pop select {
     width: 100%;
