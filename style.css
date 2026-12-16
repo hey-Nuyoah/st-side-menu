@@ -859,7 +859,7 @@ body.sm-on-light #sm-expand {
    Browser bar color (iPhone Safari)
    ===================================================================== */
 /* Edge strips for the iPhone Safari bars (see index.js).
-   Each strip is 40px tall + full width; 12px of it is inside the screen, the rest hangs outside.
+   Each strip is 40px tall + full width; 5px of it is inside the screen, the rest hangs outside.
    They sit behind the page (under the wallpaper), so you never see them, but Safari reads them. Positions use "top" because SillyTavern's transform on <html>
    makes "bottom: 0" measure from the wrong box. */
 html body.sm-enabled #sm-edge-top,
@@ -880,11 +880,11 @@ html body.sm-enabled #sm-edge-bottom {
     z-index: -2 !important;   /* behind the wallpaper #bg1 (z-index -1) and the chat */
 }
 html body.sm-enabled #sm-edge-top {
-    top: calc(12px - 40px) !important;
+    top: calc(5px - 40px) !important;
 }
 html body.sm-enabled #sm-edge-bottom {
-    top: calc(100vh - 12px) !important;
-    top: calc(100dvh - 12px) !important;
+    top: calc(100vh - 5px) !important;
+    top: calc(100dvh - 5px) !important;
 }
 
 html body.sm-enabled #top-settings-holder > .sm-tint-row {

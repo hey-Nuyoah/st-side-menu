@@ -480,7 +480,8 @@
     // touches the top / bottom edge of the screen (theme-color and the page color are ignored there).
     // So we add two full-width fixed "edge" strips in the bar colors.
     // Tested on a real iPhone: 5px inside the screen works, 3px does not, and it still works when
-    // the strips sit BEHIND the page, so they are never seen. We use 12px (behind) for a safe margin.
+    // the strips sit BEHIND the page, so they are never seen. 12px behind did NOT work on the iPhone,
+    // so we use exactly the tested setting: 5px, behind.
     // theme-color is still set for older iOS and other browsers. #send_form is never styled.
     const TINT_KEY = 'sm-tint';
     let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22' };
