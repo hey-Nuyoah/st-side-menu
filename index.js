@@ -492,13 +492,23 @@
     if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
     // remove light/dark variants (media="...") so ours is the one used
     document.querySelectorAll('meta[name="theme-color"][media]').forEach((m) => m.remove());
-    const edgeTop = el('div', 'sm-edge-top');
-    const edgeBottom = el('div', 'sm-edge-bottom');
-    [edgeTop, edgeBottom].forEach((e) => e.setAttribute('aria-hidden', 'true'));
-    // Safari reads a fixed element when it appears, so put fresh copies in after every change
+    // Safari reads an edge strip only when a NEW element appears. Moving the same element
+    // again is not enough (tested on iPhone: colors changed only after a reload).
+    // So for every change: take the old strips away, wait two frames, add brand-new ones.
+    let edgeColors = { top: '#1c1c22', bottom: '#1c1c22' };
+    let edgeJob = 0;
     function refreshEdges() {
-        edgeTop.remove(); edgeBottom.remove();
-        body.append(edgeTop, edgeBottom);
+        document.querySelectorAll('#sm-edge-top, #sm-edge-bottom').forEach((e) => e.remove());
+        const job = ++edgeJob;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (job !== edgeJob) return;               // a newer change is coming
+            for (const [id, color] of [['sm-edge-top', edgeColors.top], ['sm-edge-bottom', edgeColors.bottom]]) {
+                const e = el('div', id);
+                e.setAttribute('aria-hidden', 'true');
+                e.style.backgroundColor = color;
+                body.append(e);
+            }
+        }));
     }
     const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
     const imageColorCache = new Map();          // url|part -> {r,g,b} average of the top or bottom band
@@ -569,8 +579,7 @@
         const now = top + bottom;
         if (now === shownTint) return;
         shownTint = now;
-        edgeTop.style.backgroundColor = top;
-        edgeBottom.style.backgroundColor = bottom;
+        edgeColors = { top, bottom };
         refreshEdges();
         if (pop) { topInput.value = top; bottomInput.value = bottom; }
     }
