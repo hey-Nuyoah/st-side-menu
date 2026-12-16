@@ -476,14 +476,15 @@
     // ---------- Browser bar color (iPhone Safari) ----------
     // Auto: look at the page at the very top and very bottom and tint the browser bars with those colors.
     // Custom: the user picks the two colors. Saved in localStorage.
-    // iPhone Safari draws solid blocks ("walls") above and below the page.
-    // Which CSS decides their color is still being tested on a real iPhone, so the popover
-    // has a "method" choice (saved with the colors):
-    //   page  - <meta name="theme-color"> = top color; html + body background = bottom color
-    //   layer - page + a solid color on #form_sheld (behind the chat input)
-    //   input - page + the chat input (#send_form) itself solid (changes the theme's input bar)
+    // iPhone Safari (iOS 26) colors its top / bottom bars from a fixed, opaque element that
+    // touches the top / bottom edge of the screen (theme-color and the page color are ignored there).
+    // So we add two full-width fixed "edge" strips in the bar colors. Most of each strip hangs
+    // outside the screen; only a few px are inside, under Safari's own bars.
+    // TEST build: the popover lets you pick how many px are visible and whether the strips sit
+    // in front of or behind the page, to find the smallest setting Safari still reads.
+    // theme-color is still set for older iOS and other browsers. #send_form is never styled.
     const TINT_KEY = 'sm-tint';
-    let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22', method: 'page' };
+    let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22', edge: '5', layer: 'front' };
     try { Object.assign(tint, JSON.parse(localStorage.getItem(TINT_KEY) || '{}')); } catch (e) { /* keep defaults */ }
     const saveTint = () => localStorage.setItem(TINT_KEY, JSON.stringify(tint));
 
@@ -491,6 +492,14 @@
     if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
     // remove light/dark variants (media="...") so ours is the one used
     document.querySelectorAll('meta[name="theme-color"][media]').forEach((m) => m.remove());
+    const edgeTop = el('div', 'sm-edge-top');
+    const edgeBottom = el('div', 'sm-edge-bottom');
+    [edgeTop, edgeBottom].forEach((e) => e.setAttribute('aria-hidden', 'true'));
+    // Safari reads a fixed element when it appears, so put fresh copies in after every change
+    function refreshEdges() {
+        edgeTop.remove(); edgeBottom.remove();
+        body.append(edgeTop, edgeBottom);
+    }
     const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
     const imageColorCache = new Map();          // url|part -> {r,g,b} average of the top or bottom band
     function imageColor(url, part) {
@@ -523,7 +532,7 @@
         let r = 0, g = 0, b = 0, a = 0;
         const add = (c, alpha) => { const k = (1 - a) * alpha; r += c.r * k; g += c.g * k; b += c.b * k; a += k; };
         for (const e of document.elementsFromPoint(x, y)) {
-            if (ours(e) || e === document.body || e === document.documentElement) continue;   // body/html carry our own color
+            if (ours(e)) continue;   // body/html carry our own color
             const cs = getComputedStyle(e);
             const bg = parseColor(cs.backgroundColor);
             if (bg && bg.a > 0) add(bg, bg.a);
@@ -536,7 +545,7 @@
                 break;
             }
         }
-        if (a < 0.98) add(parseColor(getComputedStyle(document.documentElement).getPropertyValue('--SmartThemeBlurTintColor')) || { r: 36, g: 36, b: 37 }, 1);   // the theme's own page color (not ours, or it would copy itself)
+        if (a < 0.98) add(parseColor(getComputedStyle(document.documentElement).getPropertyValue('--SmartThemeBlurTintColor')) || { r: 36, g: 36, b: 37 }, 1);   // the theme's own page color
         if (a < 0.98) add({ r: 0, g: 0, b: 0 }, 1);
         return { r, g, b };
     }
@@ -560,9 +569,9 @@
         const now = top + bottom;
         if (now === shownTint) return;
         shownTint = now;
-        const root = document.documentElement.style;
-        root.setProperty('--sm-bar-top', top);
-        root.setProperty('--sm-bar-bottom', bottom);
+        edgeTop.style.backgroundColor = top;
+        edgeBottom.style.backgroundColor = bottom;
+        refreshEdges();
         if (pop) { topInput.value = top; bottomInput.value = bottom; }
     }
     let tintTimer = 0;
@@ -585,11 +594,16 @@
         </div>
         <label class="sm-tint-line"><span>Top</span><input type="color" data-part="top"></label>
         <label class="sm-tint-line"><span>Bottom</span><input type="color" data-part="bottom"></label>
-        <div class="sm-tint-hint">Test: what colors the bottom bar?</div>
-        <select class="sm-tint-method" aria-label="Bottom bar method">
-            <option value="page">1. Page color</option>
-            <option value="layer">2. Page + layer behind input</option>
-            <option value="input">3. Page + solid input bar</option>
+        <div class="sm-tint-hint">Test: edge strip size and layer</div>
+        <select class="sm-tint-edge" aria-label="Edge strip size">
+            <option value="3">3px visible</option>
+            <option value="5">5px visible</option>
+            <option value="12">12px visible</option>
+            <option value="40">40px visible</option>
+        </select>
+        <select class="sm-tint-layer" aria-label="Edge strip layer">
+            <option value="front">In front of the page</option>
+            <option value="behind">Behind the page</option>
         </select>
         <button type="button" class="sm-tint-reset">Reset to Auto</button>`;
     holder.append(tintBtn);
@@ -597,17 +611,20 @@
     magTargets.push(tintBtn);
     const topInput = pop.querySelector('[data-part="top"]');
     const bottomInput = pop.querySelector('[data-part="bottom"]');
-    const methodSel = pop.querySelector('.sm-tint-method');
-    function applyMethod() {
-        const m = ['page', 'layer', 'input'].includes(tint.method) ? tint.method : 'page';
-        const h = document.documentElement.classList;
-        h.add('sm-bar-page');                       // all methods include the page color
-        h.toggle('sm-bar-layer', m === 'layer');
-        h.toggle('sm-bar-input', m === 'input');
-        methodSel.value = m;
+    const edgeSel = pop.querySelector('.sm-tint-edge');
+    const layerSel = pop.querySelector('.sm-tint-layer');
+    function applyEdgeSettings() {
+        const px = ['3', '5', '12', '40'].includes(String(tint.edge)) ? String(tint.edge) : '5';
+        const layer = tint.layer === 'behind' ? 'behind' : 'front';
+        body.style.setProperty('--sm-edge-px', px + 'px');
+        body.classList.toggle('sm-edge-behind', layer === 'behind');
+        edgeSel.value = px;
+        layerSel.value = layer;
+        refreshEdges();
     }
-    methodSel.addEventListener('change', () => { tint.method = methodSel.value; saveTint(); applyMethod(); });
-    applyMethod();
+    edgeSel.addEventListener('change', () => { tint.edge = edgeSel.value; saveTint(); applyEdgeSettings(); });
+    layerSel.addEventListener('change', () => { tint.layer = layerSel.value; saveTint(); applyEdgeSettings(); });
+    applyEdgeSettings();
     function showMode() {
         pop.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('sm-on', b.dataset.mode === tint.mode));
         pop.classList.toggle('sm-custom', tint.mode === 'custom');
