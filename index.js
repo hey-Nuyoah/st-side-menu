@@ -478,13 +478,12 @@
     // Custom: the user picks the two colors. Saved in localStorage.
     // iPhone Safari (iOS 26) colors its top / bottom bars from a fixed, opaque element that
     // touches the top / bottom edge of the screen (theme-color and the page color are ignored there).
-    // So we add two full-width fixed "edge" strips in the bar colors. Most of each strip hangs
-    // outside the screen; only a few px are inside, under Safari's own bars.
-    // TEST build: the popover lets you pick how many px are visible and whether the strips sit
-    // in front of or behind the page, to find the smallest setting Safari still reads.
+    // So we add two full-width fixed "edge" strips in the bar colors.
+    // Tested on a real iPhone: 5px inside the screen works, 3px does not, and it still works when
+    // the strips sit BEHIND the page, so they are never seen. We use 12px (behind) for a safe margin.
     // theme-color is still set for older iOS and other browsers. #send_form is never styled.
     const TINT_KEY = 'sm-tint';
-    let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22', edge: '5', layer: 'front' };
+    let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22' };
     try { Object.assign(tint, JSON.parse(localStorage.getItem(TINT_KEY) || '{}')); } catch (e) { /* keep defaults */ }
     const saveTint = () => localStorage.setItem(TINT_KEY, JSON.stringify(tint));
 
@@ -594,37 +593,13 @@
         </div>
         <label class="sm-tint-line"><span>Top</span><input type="color" data-part="top"></label>
         <label class="sm-tint-line"><span>Bottom</span><input type="color" data-part="bottom"></label>
-        <div class="sm-tint-hint">Test: edge strip size and layer</div>
-        <select class="sm-tint-edge" aria-label="Edge strip size">
-            <option value="3">3px visible</option>
-            <option value="5">5px visible</option>
-            <option value="12">12px visible</option>
-            <option value="40">40px visible</option>
-        </select>
-        <select class="sm-tint-layer" aria-label="Edge strip layer">
-            <option value="front">In front of the page</option>
-            <option value="behind">Behind the page</option>
-        </select>
         <button type="button" class="sm-tint-reset">Reset to Auto</button>`;
     holder.append(tintBtn);
     body.append(pop);
     magTargets.push(tintBtn);
     const topInput = pop.querySelector('[data-part="top"]');
     const bottomInput = pop.querySelector('[data-part="bottom"]');
-    const edgeSel = pop.querySelector('.sm-tint-edge');
-    const layerSel = pop.querySelector('.sm-tint-layer');
-    function applyEdgeSettings() {
-        const px = ['3', '5', '12', '40'].includes(String(tint.edge)) ? String(tint.edge) : '5';
-        const layer = tint.layer === 'behind' ? 'behind' : 'front';
-        body.style.setProperty('--sm-edge-px', px + 'px');
-        body.classList.toggle('sm-edge-behind', layer === 'behind');
-        edgeSel.value = px;
-        layerSel.value = layer;
-        refreshEdges();
-    }
-    edgeSel.addEventListener('change', () => { tint.edge = edgeSel.value; saveTint(); applyEdgeSettings(); });
-    layerSel.addEventListener('change', () => { tint.layer = layerSel.value; saveTint(); applyEdgeSettings(); });
-    applyEdgeSettings();
+    refreshEdges();
     function showMode() {
         pop.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('sm-on', b.dataset.mode === tint.mode));
         pop.classList.toggle('sm-custom', tint.mode === 'custom');

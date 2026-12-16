@@ -859,8 +859,8 @@ body.sm-on-light #sm-expand {
    Browser bar color (iPhone Safari)
    ===================================================================== */
 /* Edge strips for the iPhone Safari bars (see index.js).
-   Each strip is 40px tall + full width, but only --sm-edge-px of it is inside the screen:
-   the rest hangs outside. Positions use "top" because SillyTavern's transform on <html>
+   Each strip is 40px tall + full width; 12px of it is inside the screen, the rest hangs outside.
+   They sit behind the page (under the wallpaper), so you never see them, but Safari reads them. Positions use "top" because SillyTavern's transform on <html>
    makes "bottom: 0" measure from the wrong box. */
 html body.sm-enabled #sm-edge-top,
 html body.sm-enabled #sm-edge-bottom {
@@ -877,40 +877,14 @@ html body.sm-enabled #sm-edge-bottom {
     pointer-events: none !important;
     display: block !important;
     visibility: visible !important;
-    z-index: 2147483000 !important;
+    z-index: -2 !important;   /* behind the wallpaper #bg1 (z-index -1) and the chat */
 }
 html body.sm-enabled #sm-edge-top {
-    top: calc(var(--sm-edge-px, 5px) - 40px) !important;
+    top: calc(12px - 40px) !important;
 }
 html body.sm-enabled #sm-edge-bottom {
-    top: calc(100vh - var(--sm-edge-px, 5px)) !important;
-    top: calc(100dvh - var(--sm-edge-px, 5px)) !important;
-}
-/* test: behind everything (under the wallpaper #bg1 and the chat) */
-html body.sm-enabled.sm-edge-behind #sm-edge-top,
-html body.sm-enabled.sm-edge-behind #sm-edge-bottom {
-    z-index: -2 !important;
-}
-#sm-tint-pop select {
-    width: 100%;
-}
-html body.sm-enabled #sm-tint-pop select {
-    -webkit-appearance: none !important;
-    appearance: none !important;
-    margin: 0 !important;
-    padding: 6px 10px !important;
-    border-radius: 10px !important;
-    border: 0.5px solid rgba(127, 127, 127, 0.5) !important;
-    background: rgba(0, 0, 0, 0.18) !important;
-    font-size: 16px !important;   /* 16px stops iPhone zooming in */
-}
-html body.sm-enabled #sm-tint-pop select option {
-    color: #222 !important;
-}
-html body.sm-enabled #sm-tint-pop .sm-tint-hint {
-    font-size: 11px !important;
-    color: var(--sm-ink-dim) !important;
-    white-space: normal !important;
+    top: calc(100vh - 12px) !important;
+    top: calc(100dvh - 12px) !important;
 }
 
 html body.sm-enabled #top-settings-holder > .sm-tint-row {
