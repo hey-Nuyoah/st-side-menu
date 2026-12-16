@@ -483,6 +483,11 @@
     // TEST build: the popover lets you pick how many px are visible and whether the strips sit
     // in front of or behind the page, to find the smallest setting Safari still reads.
     // theme-color is still set for older iOS and other browsers. #send_form is never styled.
+    // Home Screen app (PWA): there is no Safari URL bar. The status bar on top is not tinted by
+    // the edge strip there; reports say it follows the page (body / html) background and maybe
+    // theme-color. So in a PWA: no bottom strip, and the page background gets the top color.
+    const isPWA = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    if (isPWA) { document.documentElement.classList.add('sm-pwa'); body.classList.add('sm-pwa'); }
     const TINT_KEY = 'sm-tint';
     let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22', edge: '5', layer: 'front' };
     try { Object.assign(tint, JSON.parse(localStorage.getItem(TINT_KEY) || '{}')); } catch (e) { /* keep defaults */ }
@@ -569,6 +574,15 @@
         const now = top + bottom;
         if (now === shownTint) return;
         shownTint = now;
+        if (isPWA) {
+            document.documentElement.style.setProperty('--sm-pwa-top', top);
+            // a brand-new theme-color tag, in case iOS only reads it when the tag appears
+            const fresh = document.createElement('meta');
+            fresh.name = 'theme-color';
+            fresh.content = top;
+            meta.replaceWith(fresh);
+            meta = fresh;
+        }
         edgeTop.style.backgroundColor = top;
         edgeBottom.style.backgroundColor = bottom;
         refreshEdges();
