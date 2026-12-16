@@ -541,7 +541,7 @@ body.sm-phone #sm-shade {
     height: 100vh;
     height: 100dvh;   /* exact size: "inset: 0" alone is not enough here */
     z-index: 4999;
-    background: rgba(0, 0, 0, 0.2);
+    background: transparent;   /* no veil: it only catches the tap that closes the rail */
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--sm-speed);
@@ -854,44 +854,50 @@ html body.sm-enabled .sm-logo i {
 body.sm-on-light #sm-expand {
     box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.18);
 }
-/* bright page: a light veil instead of a dark one, so the glass stays clear */
-body.sm-phone.sm-on-light #sm-shade {
-    background: rgba(255, 255, 255, 0.18);
-}
 
 /* =====================================================================
    Browser bar color (iPhone Safari)
    ===================================================================== */
-/* The page canvas: what Safari shows where the page has nothing (and what you see when you
-   pull the page past its edge). SillyTavern paints it with the body color, which shows as a
-   solid block behind the iPhone bars. Paint it with our color instead (top half / bottom half).
-   body gets no color, so the canvas color is used and the wallpaper stays visible. */
-html:has(body.sm-enabled) {
-    background: linear-gradient(to bottom, var(--sm-canvas-top, #1c1c22) 0 50%, var(--sm-canvas-bottom, #1c1c22) 50% 100%) !important;
-    background-color: var(--sm-canvas-bottom, #1c1c22) !important;
+/* Bar color TEST methods (chosen in the Bar color popover).
+   --sm-bar-top / --sm-bar-bottom are set by the script.
+   "page": html and body get a solid color (top bar also uses theme-color).
+   "layer": + a solid layer behind the chat input, the input itself keeps its theme look.
+   "input": + the chat input itself becomes solid (this changes how themes look). */
+html.sm-bar-page,
+html.sm-bar-page body.sm-enabled {
+    background-color: var(--sm-bar-bottom) !important;
 }
-html body.sm-enabled {
-    background-color: transparent !important;
+html.sm-bar-layer body.sm-enabled #form_sheld {
+    background-color: var(--sm-bar-bottom) !important;
 }
-/* iPhone: let the page reach the real screen edges, like a normal web page.
-   - SillyTavern puts transform/perspective on <html> (a fix for Chrome). In Safari it makes
-     "fixed" things measure from the wrong box, so remove it on iPhone only.
-   - The wallpaper is cut at 100dvh (screen minus the bars). Use 100lvh (the whole screen),
-     so the wallpaper also shows behind the floating Safari bars. */
-html.sm-ios:has(body.sm-enabled) {
-    -webkit-transform: none !important;
-    transform: none !important;
-    -webkit-perspective: none !important;
-    perspective: none !important;
+html.sm-bar-input body.sm-enabled #send_form {
+    background: var(--sm-bar-bottom) !important;
+    opacity: 1 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: none !important;
 }
-html.sm-ios body.sm-enabled #bg1,
-html.sm-ios body.sm-enabled #bg_custom {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    height: 100lvh !important;
+#sm-tint-pop select {
+    width: 100%;
+}
+html body.sm-enabled #sm-tint-pop select {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    margin: 0 !important;
+    padding: 6px 10px !important;
+    border-radius: 10px !important;
+    border: 0.5px solid rgba(127, 127, 127, 0.5) !important;
+    background: rgba(0, 0, 0, 0.18) !important;
+    font-size: 16px !important;   /* 16px stops iPhone zooming in */
+}
+html body.sm-enabled #sm-tint-pop select option {
+    color: #222 !important;
+}
+html body.sm-enabled #sm-tint-pop .sm-tint-hint {
+    font-size: 11px !important;
+    color: var(--sm-ink-dim) !important;
+    white-space: normal !important;
 }
 
 html body.sm-enabled #top-settings-holder > .sm-tint-row {

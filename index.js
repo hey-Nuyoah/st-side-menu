@@ -476,17 +476,14 @@
     // ---------- Browser bar color (iPhone Safari) ----------
     // Auto: look at the page at the very top and very bottom and tint the browser bars with those colors.
     // Custom: the user picks the two colors. Saved in localStorage.
-    // What really colors the iPhone Safari bars (checked on a real iOS 26 iPhone):
-    //  - iOS 26 Safari draws the page behind its floating bars. SillyTavern cuts its wallpaper
-    //    (#bg1) at 100dvh, so behind the bars you see the page canvas: a solid block in the
-    //    body color. So on iPhone we let the wallpaper go edge to edge (100lvh) and paint the
-    //    canvas (html background) in our color for anything still showing.
-    //  - <meta name="theme-color"> is still set for older iOS and other browsers.
-    // We never style #send_form or the chat for this.
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isIOS) document.documentElement.classList.add('sm-ios');
+    // iPhone Safari draws solid blocks ("walls") above and below the page.
+    // Which CSS decides their color is still being tested on a real iPhone, so the popover
+    // has a "method" choice (saved with the colors):
+    //   page  - <meta name="theme-color"> = top color; html + body background = bottom color
+    //   layer - page + a solid color on #form_sheld (behind the chat input)
+    //   input - page + the chat input (#send_form) itself solid (changes the theme's input bar)
     const TINT_KEY = 'sm-tint';
-    let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22' };
+    let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22', method: 'page' };
     try { Object.assign(tint, JSON.parse(localStorage.getItem(TINT_KEY) || '{}')); } catch (e) { /* keep defaults */ }
     const saveTint = () => localStorage.setItem(TINT_KEY, JSON.stringify(tint));
 
@@ -526,7 +523,7 @@
         let r = 0, g = 0, b = 0, a = 0;
         const add = (c, alpha) => { const k = (1 - a) * alpha; r += c.r * k; g += c.g * k; b += c.b * k; a += k; };
         for (const e of document.elementsFromPoint(x, y)) {
-            if (ours(e)) continue;
+            if (ours(e) || e === document.body || e === document.documentElement) continue;   // body/html carry our own color
             const cs = getComputedStyle(e);
             const bg = parseColor(cs.backgroundColor);
             if (bg && bg.a > 0) add(bg, bg.a);
@@ -564,8 +561,8 @@
         if (now === shownTint) return;
         shownTint = now;
         const root = document.documentElement.style;
-        root.setProperty('--sm-canvas-top', top);
-        root.setProperty('--sm-canvas-bottom', bottom);
+        root.setProperty('--sm-bar-top', top);
+        root.setProperty('--sm-bar-bottom', bottom);
         if (pop) { topInput.value = top; bottomInput.value = bottom; }
     }
     let tintTimer = 0;
@@ -588,12 +585,29 @@
         </div>
         <label class="sm-tint-line"><span>Top</span><input type="color" data-part="top"></label>
         <label class="sm-tint-line"><span>Bottom</span><input type="color" data-part="bottom"></label>
+        <div class="sm-tint-hint">Test: what colors the bottom bar?</div>
+        <select class="sm-tint-method" aria-label="Bottom bar method">
+            <option value="page">1. Page color</option>
+            <option value="layer">2. Page + layer behind input</option>
+            <option value="input">3. Page + solid input bar</option>
+        </select>
         <button type="button" class="sm-tint-reset">Reset to Auto</button>`;
     holder.append(tintBtn);
     body.append(pop);
     magTargets.push(tintBtn);
     const topInput = pop.querySelector('[data-part="top"]');
     const bottomInput = pop.querySelector('[data-part="bottom"]');
+    const methodSel = pop.querySelector('.sm-tint-method');
+    function applyMethod() {
+        const m = ['page', 'layer', 'input'].includes(tint.method) ? tint.method : 'page';
+        const h = document.documentElement.classList;
+        h.add('sm-bar-page');                       // all methods include the page color
+        h.toggle('sm-bar-layer', m === 'layer');
+        h.toggle('sm-bar-input', m === 'input');
+        methodSel.value = m;
+    }
+    methodSel.addEventListener('change', () => { tint.method = methodSel.value; saveTint(); applyMethod(); });
+    applyMethod();
     function showMode() {
         pop.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('sm-on', b.dataset.mode === tint.mode));
         pop.classList.toggle('sm-custom', tint.mode === 'custom');
