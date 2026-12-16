@@ -476,12 +476,15 @@
     // ---------- Browser bar color (iPhone Safari) ----------
     // Auto: look at the page at the very top and very bottom and tint the browser bars with those colors.
     // Custom: the user picks the two colors. Saved in localStorage.
-    // How Safari picks its bar colors:
-    //  - older iOS and other browsers read <meta name="theme-color"> (top bar);
-    //  - iOS 26 Safari ignores theme-color and copies the background of a fixed element touching
-    //    the top / bottom edge. So we add two thin fixed strips (#sm-tint-top / #sm-tint-bottom).
-    //  - Safari reads the strips when they appear, so after a color change we put them in again.
-    // We never style #send_form or other SillyTavern parts for this.
+    // What really colors the iPhone Safari bars (checked on a real iOS 26 iPhone):
+    //  - iOS 26 Safari draws the page behind its floating bars. SillyTavern cuts its wallpaper
+    //    (#bg1) at 100dvh, so behind the bars you see the page canvas: a solid block in the
+    //    body color. So on iPhone we let the wallpaper go edge to edge (100lvh) and paint the
+    //    canvas (html background) in our color for anything still showing.
+    //  - <meta name="theme-color"> is still set for older iOS and other browsers.
+    // We never style #send_form or the chat for this.
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) document.documentElement.classList.add('sm-ios');
     const TINT_KEY = 'sm-tint';
     let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22' };
     try { Object.assign(tint, JSON.parse(localStorage.getItem(TINT_KEY) || '{}')); } catch (e) { /* keep defaults */ }
@@ -491,10 +494,6 @@
     if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
     // remove light/dark variants (media="...") so ours is the one used
     document.querySelectorAll('meta[name="theme-color"][media]').forEach((m) => m.remove());
-    const stripTop = el('div', 'sm-tint-top');
-    const stripBottom = el('div', 'sm-tint-bottom');
-    [stripTop, stripBottom].forEach((s) => s.setAttribute('aria-hidden', 'true'));
-
     const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
     const imageColorCache = new Map();          // url|part -> {r,g,b} average of the top or bottom band
     function imageColor(url, part) {
@@ -527,7 +526,7 @@
         let r = 0, g = 0, b = 0, a = 0;
         const add = (c, alpha) => { const k = (1 - a) * alpha; r += c.r * k; g += c.g * k; b += c.b * k; a += k; };
         for (const e of document.elementsFromPoint(x, y)) {
-            if (ours(e) || e === stripTop || e === stripBottom) continue;
+            if (ours(e)) continue;
             const cs = getComputedStyle(e);
             const bg = parseColor(cs.backgroundColor);
             if (bg && bg.a > 0) add(bg, bg.a);
@@ -540,7 +539,7 @@
                 break;
             }
         }
-        if (a < 0.98) add(parseColor(getComputedStyle(document.documentElement).backgroundColor) || { r: 0, g: 0, b: 0 }, 1);
+        if (a < 0.98) add(parseColor(getComputedStyle(document.documentElement).getPropertyValue('--SmartThemeBlurTintColor')) || { r: 36, g: 36, b: 37 }, 1);   // the theme's own page color (not ours, or it would copy itself)
         if (a < 0.98) add({ r: 0, g: 0, b: 0 }, 1);
         return { r, g, b };
     }
@@ -559,16 +558,14 @@
             bottom = edgeColor('bottom');
             if (!top || !bottom) return;            // pictures still loading
         }
+        // SillyTavern also writes theme-color when the theme changes: write ours again
+        if (meta.getAttribute('content') !== top) meta.setAttribute('content', top);
         const now = top + bottom;
         if (now === shownTint) return;
         shownTint = now;
-        meta.setAttribute('content', top);
-        stripTop.style.backgroundColor = top;
-        stripBottom.style.backgroundColor = bottom;
-        document.documentElement.style.setProperty('background-color', bottom);
-        // Safari reads the strips when they are added: add them again
-        stripTop.remove(); stripBottom.remove();
-        body.append(stripTop, stripBottom);
+        const root = document.documentElement.style;
+        root.setProperty('--sm-canvas-top', top);
+        root.setProperty('--sm-canvas-bottom', bottom);
         if (pop) { topInput.value = top; bottomInput.value = bottom; }
     }
     let tintTimer = 0;
