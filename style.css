@@ -687,7 +687,8 @@ html body.sm-enabled #top-settings-holder > .drawer {
     margin: 0 !important;
     padding: 0 !important;
 }
-html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row {
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row,
+html body.sm-enabled #top-settings-holder > .sm-tint-row {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
@@ -701,12 +702,14 @@ html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row {
     padding: 0 0 0 13px !important;
     position: relative !important;
 }
-html body.sm-enabled.sm-phone #top-settings-holder > .drawer > .drawer-toggle.sm-row {
+html body.sm-enabled.sm-phone #top-settings-holder > .drawer > .drawer-toggle.sm-row,
+html body.sm-enabled.sm-phone #top-settings-holder > .sm-tint-row {
     height: 48px !important;
 }
 /* SillyTavern's own icon stays (it keeps the open/closed state and keyboard focus),
    but it is hidden: themes can put any picture on it. We draw .sm-icon instead. */
-html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon {
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon,
+html body.sm-enabled #top-settings-holder > .sm-tint-row > .drawer-icon {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
@@ -724,11 +727,14 @@ html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .d
     animation: none !important;
 }
 html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon::before,
-html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon::after {
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .drawer-icon::after,
+html body.sm-enabled #top-settings-holder > .sm-tint-row > .drawer-icon::before,
+html body.sm-enabled #top-settings-holder > .sm-tint-row > .drawer-icon::after {
     display: none !important;
 }
 /* our icon: Font Awesome glyph, our size, color, zoom */
-html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon {
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon,
+html body.sm-enabled #top-settings-holder > .sm-tint-row > .sm-icon {
     display: inline-block !important;
     position: relative !important;
     flex: 0 0 22px !important;
@@ -751,23 +757,28 @@ html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .s
     transform-origin: center !important;
     transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s, color 0.4s !important;
 }
-html body.sm-enabled.sm-on-light #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon {
+html body.sm-enabled.sm-on-light #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon,
+html body.sm-enabled.sm-on-light #top-settings-holder > .sm-tint-row > .sm-icon {
     opacity: 0.85 !important;
 }
-html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon.sm-open {
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon.sm-open,
+html body.sm-enabled #top-settings-holder > .sm-tint-row > .sm-icon.sm-open {
     opacity: 1 !important;
 }
-html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row:active > .sm-icon {
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row:active > .sm-icon,
+html body.sm-enabled #top-settings-holder > .sm-tint-row:active > .sm-icon {
     transform: scale(calc(var(--sm-mag, 1) * 0.88)) !important;
     transition-duration: 0.08s !important;
 }
 @media (hover: hover) {
-    html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row:hover > .sm-icon {
+    html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row:hover > .sm-icon,
+html body.sm-enabled #top-settings-holder > .sm-tint-row:hover > .sm-icon {
         opacity: 1 !important;
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon { transform: none !important; }
+    html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row > .sm-icon,
+html body.sm-enabled #top-settings-holder > .sm-tint-row > .sm-icon { transform: none !important; }
 }
 
 /* parts that are only menu (nothing from SillyTavern inside) */
@@ -846,4 +857,169 @@ body.sm-on-light #sm-expand {
 /* bright page: a light veil instead of a dark one, so the glass stays clear */
 body.sm-phone.sm-on-light #sm-shade {
     background: rgba(255, 255, 255, 0.18);
+}
+
+/* =====================================================================
+   Browser bar color (iPhone Safari)
+   ===================================================================== */
+/* Two thin strips at the very top and bottom edge. iOS 26 Safari copies
+   their color into its bars. 1px, no clicks, so they do not cover anything.
+   (Change --sm-tint-h in your Custom CSS to test other sizes.) */
+html body.sm-enabled #sm-tint-top,
+html body.sm-enabled #sm-tint-bottom {
+    position: fixed !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: var(--sm-tint-h, 1px) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    pointer-events: none !important;
+    z-index: 2147483000 !important;
+    display: block !important;
+    opacity: 1 !important;
+    transform: none !important;
+}
+html body.sm-enabled #sm-tint-top { top: 0 !important; }
+/* "bottom: 0" does not work here (the page's fixed box has no height), so use top */
+html body.sm-enabled #sm-tint-bottom {
+    top: calc(100vh - var(--sm-tint-h, 1px)) !important;
+    top: calc(100dvh - var(--sm-tint-h, 1px)) !important;
+}
+
+html body.sm-enabled #top-settings-holder > .sm-tint-row {
+    flex: 0 0 auto !important;
+}
+#top-settings-holder > .sm-tint-row {
+    order: 999;
+    cursor: pointer;
+}
+#top-settings-holder > .sm-tint-row.sm-on::before {
+    opacity: 1;
+}
+/* phone: thinner group lines, so the extra row still fits without scrolling */
+body.sm-phone:not(.sm-expanded) .sm-group {
+    height: 8px;
+    margin: 1px 0;
+}
+
+/* the popover: same glass as the rail */
+#sm-tint-pop {
+    position: fixed;
+    top: 0;   /* set by the script, next to the button */
+    left: calc(var(--sm-left) + var(--sm-w) + 12px);
+    width: min(240px, calc(100vw - var(--sm-left) - var(--sm-w) - 24px));
+    box-sizing: border-box;
+    padding: 14px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 0.5px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 5010;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px) scale(0.97);
+    transform-origin: bottom left;
+    transition: opacity 0.2s, transform 0.25s var(--sm-ease), visibility 0.2s, left var(--sm-speed) var(--sm-ease);
+}
+#sm-tint-pop.sm-show {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+body.sm-on-light #sm-tint-pop {
+    background: rgba(255, 255, 255, 0.45);
+    border-color: rgba(0, 0, 0, 0.08);
+}
+body.no-blur #sm-tint-pop {
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+}
+.sm-tint-seg {
+    display: flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.18);
+}
+.sm-tint-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    opacity: 0.55;
+    transition: opacity 0.2s;
+}
+#sm-tint-pop.sm-custom .sm-tint-line { opacity: 1; }
+
+/* lock: themes style buttons, labels and inputs; keep ours the same everywhere */
+html body.sm-enabled #sm-tint-pop,
+html body.sm-enabled #sm-tint-pop * {
+    font-family: var(--sm-font) !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    line-height: 1.2 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    text-shadow: none !important;
+    color: var(--sm-ink) !important;
+}
+html body.sm-enabled #sm-tint-pop .sm-tint-title {
+    font-weight: 600 !important;
+    font-size: 14px !important;
+}
+html body.sm-enabled #sm-tint-pop button {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+}
+html body.sm-enabled #sm-tint-pop .sm-tint-seg button {
+    flex: 1 1 0 !important;
+    padding: 6px 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    transition: background 0.2s !important;
+}
+html body.sm-enabled #sm-tint-pop .sm-tint-seg button.sm-on {
+    background: rgba(255, 255, 255, 0.85) !important;
+    color: #1c1c24 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+}
+html body.sm-enabled #sm-tint-pop .sm-tint-reset {
+    padding: 7px 0 !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+}
+html body.sm-enabled #sm-tint-pop input[type="color"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 44px !important;
+    height: 28px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0.5px solid rgba(127, 127, 127, 0.5) !important;
+    border-radius: 999px !important;
+    background: none !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    cursor: pointer !important;
+}
+html body.sm-enabled #sm-tint-pop input[type="color"]::-webkit-color-swatch-wrapper { padding: 0 !important; }
+html body.sm-enabled #sm-tint-pop input[type="color"]::-webkit-color-swatch { border: none !important; border-radius: 999px !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    #sm-tint-pop { transition: opacity 0.2s, visibility 0.2s; transform: none; }
 }

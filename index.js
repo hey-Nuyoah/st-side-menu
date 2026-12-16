@@ -151,9 +151,10 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isPhone()) closeRail(); });
 
     // ---------- 1. Magnify ----------
+    const magTargets = [...rows];   // the menu rows + our own rows (added later)
     function magnifyAt(y) {
         if (reduceMotion) return;
-        for (const row of rows) {
+        for (const row of magTargets) {
             const icon = row.querySelector('.sm-icon');
             const r = row.getBoundingClientRect();
             const d = Math.abs(y - (r.top + r.height / 2));
@@ -163,11 +164,11 @@
         }
     }
     function resetMagnify() {
-        rows.forEach((r) => r.querySelector('.sm-icon').style.setProperty('--sm-mag', 1));
+        magTargets.forEach((r) => r.querySelector('.sm-icon').style.setProperty('--sm-mag', 1));
     }
     function rowAt(x, y) {
         const hit = document.elementFromPoint(x, y);
-        return hit ? rows.find((r) => r.contains(hit)) : null;
+        return hit ? magTargets.find((r) => r.contains(hit)) : null;
     }
 
     // Mouse: magnify while moving over the menu
@@ -460,6 +461,7 @@
     function scheduleTone() {
         clearTimeout(toneTimer);
         toneTimer = setTimeout(updateTone, 120);
+        if (typeof scheduleTint === 'function') scheduleTint();
     }
     // check again when the theme, the background picture, the layout or an open panel changes
     const toneWatcher = new MutationObserver(scheduleTone);
@@ -470,9 +472,172 @@
     document.getElementById('chat')?.addEventListener('scroll', scheduleTone, { passive: true });
     setInterval(() => { if (!document.hidden) updateTone(); }, 3000);   // safety net
 
+
+    // ---------- Browser bar color (iPhone Safari) ----------
+    // Auto: look at the page at the very top and very bottom and tint the browser bars with those colors.
+    // Custom: the user picks the two colors. Saved in localStorage.
+    // How Safari picks its bar colors:
+    //  - older iOS and other browsers read <meta name="theme-color"> (top bar);
+    //  - iOS 26 Safari ignores theme-color and copies the background of a fixed element touching
+    //    the top / bottom edge. So we add two thin fixed strips (#sm-tint-top / #sm-tint-bottom).
+    //  - Safari reads the strips when they appear, so after a color change we put them in again.
+    // We never style #send_form or other SillyTavern parts for this.
+    const TINT_KEY = 'sm-tint';
+    let tint = { mode: 'auto', top: '#1c1c22', bottom: '#1c1c22' };
+    try { Object.assign(tint, JSON.parse(localStorage.getItem(TINT_KEY) || '{}')); } catch (e) { /* keep defaults */ }
+    const saveTint = () => localStorage.setItem(TINT_KEY, JSON.stringify(tint));
+
+    let meta = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
+    // remove light/dark variants (media="...") so ours is the one used
+    document.querySelectorAll('meta[name="theme-color"][media]').forEach((m) => m.remove());
+    const stripTop = el('div', 'sm-tint-top');
+    const stripBottom = el('div', 'sm-tint-bottom');
+    [stripTop, stripBottom].forEach((s) => s.setAttribute('aria-hidden', 'true'));
+
+    const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const imageColorCache = new Map();          // url|part -> {r,g,b} average of the top or bottom band
+    function imageColor(url, part) {
+        const key = url + '|' + part;
+        if (imageColorCache.has(key)) return imageColorCache.get(key);
+        imageColorCache.set(key, null);
+        const img = new Image();
+        img.onload = () => {
+            let c = { r: 40, g: 40, b: 46 };
+            try {
+                const cv = document.createElement('canvas');
+                cv.width = 24; cv.height = 24;
+                const cx = cv.getContext('2d', { willReadFrequently: true });
+                cx.drawImage(img, 0, 0, 24, 24);
+                const d = cx.getImageData(0, part === 'top' ? 0 : 21, 24, 3).data;
+                let r = 0, g = 0, b = 0;
+                for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+                const n = d.length / 4;
+                c = { r: r / n, g: g / n, b: b / n };
+            } catch (e) { /* picture from another site: keep the dark default */ }
+            imageColorCache.set(key, c);
+            scheduleTint();
+        };
+        img.onerror = () => imageColorCache.set(key, { r: 40, g: 40, b: 46 });
+        img.src = url;
+        return null;
+    }
+    // the color you see at one point: mix the see-through layers over the picture or color below
+    function colorAt(x, y, part) {
+        let r = 0, g = 0, b = 0, a = 0;
+        const add = (c, alpha) => { const k = (1 - a) * alpha; r += c.r * k; g += c.g * k; b += c.b * k; a += k; };
+        for (const e of document.elementsFromPoint(x, y)) {
+            if (ours(e) || e === stripTop || e === stripBottom) continue;
+            const cs = getComputedStyle(e);
+            const bg = parseColor(cs.backgroundColor);
+            if (bg && bg.a > 0) add(bg, bg.a);
+            if (a > 0.98) break;
+            const url = cs.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
+            if (url) {
+                const c = imageColor(url[1], part);
+                if (!c) return null;                 // picture still loading: try again later
+                add(c, 1);
+                break;
+            }
+        }
+        if (a < 0.98) add(parseColor(getComputedStyle(document.documentElement).backgroundColor) || { r: 0, g: 0, b: 0 }, 1);
+        if (a < 0.98) add({ r: 0, g: 0, b: 0 }, 1);
+        return { r, g, b };
+    }
+    function edgeColor(part) {
+        const y = part === 'top' ? 1 : innerHeight - 2;
+        const cs = [0.2, 0.5, 0.8].map((f) => colorAt(innerWidth * f, y, part)).filter(Boolean);
+        if (!cs.length) return null;
+        const avg = (k) => cs.reduce((s, c) => s + c[k], 0) / cs.length;
+        return hex({ r: avg('r'), g: avg('g'), b: avg('b') });
+    }
+    let shownTint = '';
+    function applyTint() {
+        let top = tint.top, bottom = tint.bottom;
+        if (tint.mode === 'auto') {
+            top = edgeColor('top');
+            bottom = edgeColor('bottom');
+            if (!top || !bottom) return;            // pictures still loading
+        }
+        const now = top + bottom;
+        if (now === shownTint) return;
+        shownTint = now;
+        meta.setAttribute('content', top);
+        stripTop.style.backgroundColor = top;
+        stripBottom.style.backgroundColor = bottom;
+        document.documentElement.style.setProperty('background-color', bottom);
+        // Safari reads the strips when they are added: add them again
+        stripTop.remove(); stripBottom.remove();
+        body.append(stripTop, stripBottom);
+        if (pop) { topInput.value = top; bottomInput.value = bottom; }
+    }
+    let tintTimer = 0;
+    function scheduleTint() { clearTimeout(tintTimer); tintTimer = setTimeout(applyTint, 250); }
+
+    // small button at the bottom of the rail + glass popover
+    // a row at the end of the menu (it scrolls with the other rows)
+    const tintBtn = el('div', 'sm-tint-btn', 'sm-row sm-tint-row');
+    tintBtn.innerHTML = '<i class="sm-icon fa-solid fa-palette fa-fw" aria-hidden="true"></i><span class="sm-label sm-text">Bar color</span>';
+    tintBtn.dataset.smLabel = 'Browser bar color';
+    tintBtn.setAttribute('role', 'button');
+    tintBtn.setAttribute('aria-label', 'Browser bar color');
+    tintBtn.tabIndex = 0;
+    const pop = el('div', 'sm-tint-pop');
+    pop.innerHTML = `
+        <div class="sm-tint-title">Browser bar color</div>
+        <div class="sm-tint-seg" role="radiogroup">
+            <button type="button" data-mode="auto">Auto</button>
+            <button type="button" data-mode="custom">Custom</button>
+        </div>
+        <label class="sm-tint-line"><span>Top</span><input type="color" data-part="top"></label>
+        <label class="sm-tint-line"><span>Bottom</span><input type="color" data-part="bottom"></label>
+        <button type="button" class="sm-tint-reset">Reset to Auto</button>`;
+    holder.append(tintBtn);
+    body.append(pop);
+    magTargets.push(tintBtn);
+    const topInput = pop.querySelector('[data-part="top"]');
+    const bottomInput = pop.querySelector('[data-part="bottom"]');
+    function showMode() {
+        pop.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('sm-on', b.dataset.mode === tint.mode));
+        pop.classList.toggle('sm-custom', tint.mode === 'custom');
+    }
+    function setTintMode(m) {
+        if (m === 'custom' && tint.mode === 'auto') { tint.top = topInput.value || tint.top; tint.bottom = bottomInput.value || tint.bottom; }
+        tint.mode = m; saveTint(); showMode(); shownTint = ''; applyTint();
+    }
+    pop.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setTintMode(b.dataset.mode)));
+    pop.querySelector('.sm-tint-reset').addEventListener('click', () => setTintMode('auto'));
+    [topInput, bottomInput].forEach((inp) => inp.addEventListener('input', () => {
+        tint.mode = 'custom';
+        tint[inp.dataset.part] = inp.value;
+        saveTint(); showMode(); applyTint();
+    }));
+    function togglePop(open) {
+        const on = open ?? !pop.classList.contains('sm-show');
+        if (on) {
+            // next to the button, but never below the screen
+            const r = tintBtn.getBoundingClientRect();
+            const bottomGap = parseFloat(getComputedStyle(body).getPropertyValue('--sm-gap')) || 12;
+            pop.style.top = Math.max(8, Math.min(r.top + r.height / 2 - pop.offsetHeight / 2, innerHeight - bottomGap - pop.offsetHeight)) + 'px';
+        }
+        pop.classList.toggle('sm-show', on);
+        tintBtn.classList.toggle('sm-on', on);
+    }
+    tintBtn.addEventListener('click', (e) => { e.stopPropagation(); hideTip(); togglePop(); });
+    tintBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePop(); } });
+    tintBtn.addEventListener('mouseenter', () => { if (!isPhone() && !pop.classList.contains('sm-show')) showTip(tintBtn, 'Browser bar color'); });
+    tintBtn.addEventListener('mouseleave', hideTip);
+    document.addEventListener('pointerdown', (e) => {
+        if (pop.classList.contains('sm-show') && !pop.contains(e.target) && !tintBtn.contains(e.target)) togglePop(false);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePop(false); });
+    shade.addEventListener('click', () => togglePop(false));
+    showMode();
+
     // Start (after everything above is ready)
     setPhone();
     updateTone();
+    applyTint();
 
     // If a panel is already open when the page loads, start the capsule there
     setTimeout(() => {
