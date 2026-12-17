@@ -1049,3 +1049,19 @@ html body.sm-enabled #sm-tint-pop input[type="color"]::-webkit-color-swatch { bo
 @media (prefers-reduced-motion: reduce) {
     #sm-tint-pop { transition: opacity 0.2s, visibility 0.2s; transform: none; }
 }
+
+/* Home Screen app (PWA): no Safari URL bar, so no bottom strip.
+   The status bar is said to follow the page background: give html and body the top color.
+   (The wallpaper #bg1 still covers the page, so you only see this color in the status bar.) */
+html.sm-pwa body.sm-enabled #sm-edge-bottom {
+    display: none !important;
+}
+html.sm-pwa,
+html.sm-pwa body.sm-enabled {
+    background-color: var(--sm-pwa-top, #1c1c22) !important;
+}
+/* PWA: the top strip may not help there, and a visible line would show at the top of the app.
+   Keep it, but behind the page, so it can never be seen. */
+html.sm-pwa body.sm-enabled #sm-edge-top {
+    z-index: -2 !important;
+}
