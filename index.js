@@ -53,7 +53,10 @@
     fab.innerHTML = '<i class="fa-solid fa-bars"></i>';
     fab.setAttribute('role', 'button');
     fab.setAttribute('aria-label', 'Menu');
-    body.append(shade, glass, pill, tip, fab);
+    body.append(shade, tip, fab);
+    // The glass and the capsule live inside the menu box, under the icons and over the settings
+    // panels (the panels are inside the menu box too). So an open rail floats over a panel as real glass.
+    holder.prepend(glass, pill);
 
     // Header: logo + title
     const header = el('div', null, 'sm-header');
@@ -113,10 +116,8 @@
             select(toggle);
             // SillyTavern opens/closes the panel after the click; check which state it is in
             setTimeout(updateIdle, 60);
-            // phone: the rail stays open (it closes when you tap anywhere outside it).
-            // The panel opens to the right of the rail; wide labels would leave it too narrow,
-            // so they fold back to icons.
-            if (isPhone() && body.classList.contains('sm-expanded')) setTimeout(toggleExpand, 60);
+            // phone: the rail stays open, floating over the full-screen panel
+            // (it closes when you tap anywhere outside it).
         });
     });
 
