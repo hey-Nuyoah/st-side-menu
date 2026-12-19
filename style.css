@@ -596,15 +596,6 @@ body.sm-enabled.sm-phone #top-settings-holder .drawer-content {
     padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
     scroll-padding-top: var(--sm-bar);
 }
-/* rail open: the panel starts to the right of the rail, so they never overlap */
-html body.sm-enabled.sm-phone.sm-rail-open #top-settings-holder .drawer-content {
-    left: calc(var(--sm-left) + var(--sm-w) + 6px) !important;
-    width: calc(100vw - var(--sm-left) - var(--sm-w) - 6px) !important;
-    padding-left: 8px !important;
-}
-html body.sm-enabled.sm-phone #top-settings-holder .drawer-content {
-    transition: left var(--sm-speed) var(--sm-ease), width var(--sm-speed) var(--sm-ease);
-}
 body.sm-enabled.sm-phone #top-settings-holder .drawer-content.openDrawer {
     height: 100vh !important;
     height: 100dvh !important;
@@ -1104,4 +1095,28 @@ html.sm-pwa body.sm-enabled {
    Keep it, but behind the page, so it can never be seen. */
 html.sm-pwa body.sm-enabled #sm-edge-top {
     z-index: -2 !important;
+}
+
+/* Layers inside the menu box: settings panels (1) < glass + capsule (2) < icons and labels (3).
+   So the rail floats over a full-screen panel, and the panel never moves or shrinks. */
+html body.sm-enabled #top-settings-holder .drawer-content {
+    z-index: 1 !important;
+}
+html body.sm-enabled #top-settings-holder > #sm-glass,
+html body.sm-enabled #top-settings-holder > #sm-pill {
+    z-index: 2 !important;   /* same layer; the capsule comes later, so it is drawn on the glass */
+}
+html body.sm-enabled #top-settings-holder > .drawer > .drawer-toggle.sm-row,
+html body.sm-enabled #top-settings-holder > .sm-tint-row,
+html body.sm-enabled #top-settings-holder > .sm-header,
+html body.sm-enabled #top-settings-holder > .sm-group {
+    z-index: 3 !important;
+}
+html body.sm-enabled #top-settings-holder > .sm-header,
+html body.sm-enabled #top-settings-holder > .sm-group {
+    position: relative;
+}
+/* a menu item must not become its own layer (that would put its panel over the other icons) */
+html body.sm-enabled #top-settings-holder > .drawer {
+    z-index: auto !important;
 }
