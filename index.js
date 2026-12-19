@@ -113,8 +113,10 @@
             select(toggle);
             // SillyTavern opens/closes the panel after the click; check which state it is in
             setTimeout(updateIdle, 60);
-            // phone: put the rail away so the panel can be seen
-            // if (isPhone()) setTimeout(closeRail, 280);
+            // phone: the rail stays open (it closes when you tap anywhere outside it).
+            // The panel opens to the right of the rail; wide labels would leave it too narrow,
+            // so they fold back to icons.
+            if (isPhone() && body.classList.contains('sm-expanded')) setTimeout(toggleExpand, 60);
         });
     });
 
@@ -674,16 +676,26 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePop(false); });
     shade.addEventListener('click', () => togglePop(false));
-    // 侧边栏展开后保持固定，只有点击侧边栏之外的位置才折叠回去
-document.addEventListener('pointerdown', (e) => {
-    if (!body.classList.contains('sm-expanded')) return;
-    const inDrawerPanel = e.target.closest('.drawer-content');
-    const inSidebar = (holder.contains(e.target) && !inDrawerPanel)
-        || expand.contains(e.target)
-        || pop.contains(e.target)
-        || fab.contains(e.target);
-    if (!inSidebar) toggleExpand();
-}, true);
+    // The menu stays as it is until you tap or click anywhere outside it:
+    //  - phone: the open rail closes;
+    //  - computer: the wide rail (with labels) folds back to icons.
+    // A settings panel counts as "outside" (it is not part of the rail), the tap still works there.
+    function inMenu(t) {
+        if (t.closest && t.closest('.drawer-content')) return false;
+        return holder.contains(t) || expand.contains(t) || fab.contains(t) || pop.contains(t);
+    }
+    document.addEventListener('pointerdown', (e) => {
+        if (inMenu(e.target)) return;
+        if (isPhone()) {
+            if (body.classList.contains('sm-rail-open')) closeRail();
+        } else if (body.classList.contains('sm-expanded')) {
+            toggleExpand();
+        }
+    }, true);
+    // SillyTavern closes an open panel when you tap anywhere that is not the panel.
+    // Our own buttons are not part of the page: tapping them must not close the panel.
+    [expand, fab, pop].forEach((b) => ['mousedown', 'touchstart'].forEach((t) =>
+        b.addEventListener(t, (e) => e.stopPropagation(), { passive: true })));
     showMode();
 
     // Start (after everything above is ready)

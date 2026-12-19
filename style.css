@@ -596,6 +596,15 @@ body.sm-enabled.sm-phone #top-settings-holder .drawer-content {
     padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
     scroll-padding-top: var(--sm-bar);
 }
+/* rail open: the panel starts to the right of the rail, so they never overlap */
+html body.sm-enabled.sm-phone.sm-rail-open #top-settings-holder .drawer-content {
+    left: calc(var(--sm-left) + var(--sm-w) + 6px) !important;
+    width: calc(100vw - var(--sm-left) - var(--sm-w) - 6px) !important;
+    padding-left: 8px !important;
+}
+html body.sm-enabled.sm-phone #top-settings-holder .drawer-content {
+    transition: left var(--sm-speed) var(--sm-ease), width var(--sm-speed) var(--sm-ease);
+}
 body.sm-enabled.sm-phone #top-settings-holder .drawer-content.openDrawer {
     height: 100vh !important;
     height: 100dvh !important;
