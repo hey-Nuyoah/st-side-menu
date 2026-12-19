@@ -674,6 +674,16 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePop(false); });
     shade.addEventListener('click', () => togglePop(false));
+    // 侧边栏展开后保持固定，只有点击侧边栏之外的位置才折叠回去
+document.addEventListener('pointerdown', (e) => {
+    if (!body.classList.contains('sm-expanded')) return;
+    const inDrawerPanel = e.target.closest('.drawer-content');
+    const inSidebar = (holder.contains(e.target) && !inDrawerPanel)
+        || expand.contains(e.target)
+        || pop.contains(e.target)
+        || fab.contains(e.target);
+    if (!inSidebar) toggleExpand();
+}, true);
     showMode();
 
     // Start (after everything above is ready)
