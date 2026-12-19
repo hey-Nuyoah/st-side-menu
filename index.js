@@ -114,7 +114,7 @@
             // SillyTavern opens/closes the panel after the click; check which state it is in
             setTimeout(updateIdle, 60);
             // phone: put the rail away so the panel can be seen
-            if (isPhone()) setTimeout(closeRail, 280);
+            // if (isPhone()) setTimeout(closeRail, 280);
         });
     });
 
