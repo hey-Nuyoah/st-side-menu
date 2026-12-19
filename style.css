@@ -676,6 +676,37 @@ html body.sm-enabled #top-settings-holder {
     flex-direction: column !important;
     justify-content: flex-start !important;
     align-items: stretch !important;
+    /* box: themes that style the old top bar (height: 36px; width: 100% ...) must not squash the rail */
+    position: fixed !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    box-sizing: border-box !important;
+    top: var(--sm-rail-top) !important;
+    left: var(--sm-left) !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: var(--sm-w) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: calc(100vh - var(--sm-rail-top) - var(--sm-bottom)) !important;
+    height: calc(100dvh - var(--sm-rail-top) - var(--sm-bottom)) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 10px 8px !important;
+    border-radius: 0 !important;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+    z-index: 5002 !important;
+    transition: width var(--sm-speed) var(--sm-ease), left var(--sm-speed) var(--sm-ease), visibility var(--sm-speed) !important;
+}
+/* phone: the rail slides in from the left (same strength as the lock above, written after it) */
+html body.sm-enabled.sm-phone #top-settings-holder {
+    left: calc(-1 * (var(--sm-w) + 40px)) !important;
+}
+html body.sm-enabled.sm-phone.sm-rail-open #top-settings-holder {
+    left: var(--sm-left) !important;
+    visibility: visible !important;
 }
 html body.sm-enabled #top-settings-holder > .drawer {
     flex: 0 0 auto !important;
